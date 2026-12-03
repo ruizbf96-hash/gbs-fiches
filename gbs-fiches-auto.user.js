@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fiches GBS auto (ElsaPro -> GBS)
 // @namespace    gea-garantie
-// @version      1.9
+// @version      2.0
 // @description  Lit le véhicule dans ElsaPro (VIN, moteur, boîte), demande le code dommage ou un libellé et affiche les fiches pédagogiques GBS applicables.
 // @match        https://grp.volkswagenag.com/elsapro/*
 // @match        https://www.gbs-garantie.fr/*
@@ -304,9 +304,31 @@
     document.body.appendChild(d);
   }
 
+  function bandeauReprendre() {
+    if (document.getElementById('gbs-auto-reprendre')) return;
+    const d = document.createElement('div');
+    d.id = 'gbs-auto-reprendre';
+    Object.assign(d.style, {
+      position: 'fixed', bottom: '20px', right: '20px', zIndex: 2147483647, background: '#fff',
+      border: '3px solid #d0021b', borderRadius: '10px', padding: '10px 14px', font: '14px Arial',
+      boxShadow: '0 6px 24px rgba(0,0,0,.35)', display: 'flex', gap: '10px', alignItems: 'center'
+    });
+    d.innerHTML = '<span><b>Fiches GBS :</b> une recherche est en attente.</span>';
+    const b = document.createElement('button');
+    b.textContent = 'Afficher les fiches';
+    Object.assign(b.style, { padding: '7px 12px', background: '#d0021b', color: '#fff', border: 'none',
+      borderRadius: '5px', fontWeight: 'bold', cursor: 'pointer' });
+    b.onclick = () => { location.href = GBS_URL; };
+    const x = document.createElement('span');
+    x.textContent = '✕'; x.style.cursor = 'pointer';
+    x.onclick = () => d.remove();
+    d.append(b, x);
+    document.body.appendChild(d);
+  }
+
   // ---------- Démarrage ----------
   if (location.host.includes('gbs-garantie.fr')) {
-    // Après la connexion GRP, GBS peut revenir sur une autre page : on renvoie vers les fiches
+    // Après la connexion GRP, GBS peut revenir sur une autre page : on propose d'aller aux fiches (sans forcer)
     if (!/^\/worksheets\/?$/.test(location.pathname)) {
       if (/\.pdf$/i.test(location.pathname) || !requeteEnAttente()) return;
       // Pas connecté à GBS (page 403 « Vous êtes déconnecté ») : surtout ne pas renvoyer vers les fiches,
@@ -316,11 +338,9 @@
         bandeauConnexion();
         return;
       }
-      // anti-boucle : une seule redirection toutes les 5 secondes
-      const dernier = GM_getValue('gbsRedir', 0);
-      if (Date.now() - dernier < 5000) return;
-      GM_setValue('gbsRedir', Date.now());
-      location.href = GBS_URL;
+      // Aucune redirection automatique : elle interrompait la connexion GBS via GRP (pages intermédiaires).
+      // On propose seulement un bouton pour reprendre la recherche une fois connecté.
+      bandeauReprendre();
       return;
     }
     const lancer = () => {
