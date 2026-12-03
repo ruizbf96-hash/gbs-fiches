@@ -1,11 +1,12 @@
 // ==UserScript==
 // @name         Fiches GBS auto (ElsaPro -> GBS)
 // @namespace    gea-garantie
-// @version      2.0
+// @version      2.1
 // @description  Lit le véhicule dans ElsaPro (VIN, moteur, boîte), demande le code dommage ou un libellé et affiche les fiches pédagogiques GBS applicables.
 // @match        https://grp.volkswagenag.com/elsapro/*
 // @match        https://www.gbs-garantie.fr/*
 // @match        http://www.gbs-garantie.fr/*
+// @match        https://www.outils-gbs.fr/*
 // @updateURL    https://ruizbf96-hash.github.io/gbs-fiches/gbs-fiches-auto.user.js
 // @downloadURL  https://ruizbf96-hash.github.io/gbs-fiches/gbs-fiches-auto.user.js
 // @grant        GM_setValue
@@ -20,6 +21,8 @@
   'use strict';
 
   const GBS_URL = 'https://www.gbs-garantie.fr/worksheets';
+  // Porte d'entrée GBS depuis GRP : c'est elle qui connecte, puis renvoie vers gbs-garantie.fr/home
+  const PREHOME_URL = 'https://www.outils-gbs.fr/prehome';
   // Avec des @grant, le script tourne dans un bac à sable : le jQuery de la page n'est visible que via unsafeWindow
   const PAGE = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
 
@@ -283,7 +286,6 @@
 
   function bandeauConnexion() {
     if (document.getElementById('gbs-auto-connexion')) return;
-    const lien = [...document.querySelectorAll('a')].find(a => /cliquez/i.test(a.textContent));
     const d = document.createElement('div');
     d.id = 'gbs-auto-connexion';
     Object.assign(d.style, {
@@ -294,12 +296,12 @@
     d.innerHTML = `
       <div style="font-weight:bold;font-size:15px;margin-bottom:6px">Fiches GBS : connexion à GBS nécessaire</div>
       <div style="margin-bottom:10px">Vous n'êtes pas encore connecté à GBS dans ce navigateur (même si GRP est ouvert).
-        Connectez-vous via GRP : <b>la recherche reprendra toute seule</b> (pendant 10 minutes).</div>`;
+        Le script passe par la page de connexion GBS (outils-gbs.fr) : <b>la recherche reprendra toute seule</b>.</div>`;
     const b = document.createElement('button');
     b.textContent = 'Se connecter via GRP';
     Object.assign(b.style, { padding: '8px 14px', background: '#d0021b', color: '#fff', border: 'none',
       borderRadius: '5px', fontWeight: 'bold', cursor: 'pointer' });
-    b.onclick = () => { if (lien) lien.click(); else alert('Cliquez sur « Cliquez-ici » dans la page GBS.'); };
+    b.onclick = () => { GM_setValue('gbsPrehome', Date.now()); location.href = PREHOME_URL; };
     d.appendChild(b);
     document.body.appendChild(d);
   }
@@ -335,11 +337,23 @@
       // sinon GBS renvoie ici et la page tourne en boucle. On aide à se connecter via GRP.
       const texte = (document.body && document.body.innerText) || '';
       if (/^\/403/.test(location.pathname) || /d[ée]connect[ée]|pas connect[ée]/i.test(texte)) {
-        bandeauConnexion();
+        // Pas connecté : on passe UNE fois par la page d'entrée GBS (prehome), comme depuis GRP.
+        // Si on y est déjà passé il y a moins d'une minute, on n'insiste pas (pas de boucle) : bouton manuel.
+        const dernier = GM_getValue('gbsPrehome', 0);
+        if (Date.now() - dernier > 60 * 1000) {
+          GM_setValue('gbsPrehome', Date.now());
+          location.href = PREHOME_URL;
+        } else {
+          bandeauConnexion();
+        }
         return;
       }
-      // Aucune redirection automatique : elle interrompait la connexion GBS via GRP (pages intermédiaires).
-      // On propose seulement un bouton pour reprendre la recherche une fois connecté.
+      // Page d'accueil après connexion (gbs-garantie.fr/home) : on va directement aux fiches
+      if (/^\/home\/?$/.test(location.pathname)) {
+        location.href = GBS_URL;
+        return;
+      }
+      // Autre page : on ne force rien, bouton pour reprendre
       bandeauReprendre();
       return;
     }
@@ -354,6 +368,19 @@
     };
     lancer();
     window.addEventListener('hashchange', lancer);
+  } else if (location.host.includes('outils-gbs.fr')) {
+    // Page d'entrée GBS : si une recherche attend, on rappelle de continuer vers « La Garantie »
+    if (!requeteEnAttente()) return;
+    const lien = [...document.querySelectorAll('a')].find(a => /gbs-garantie\.fr/i.test(a.href) || /garantie/i.test(a.textContent));
+    if (lien) { lien.style.outline = '4px solid #d0021b'; lien.style.outlineOffset = '3px'; }
+    const d = document.createElement('div');
+    Object.assign(d.style, {
+      position: 'fixed', bottom: '20px', right: '20px', zIndex: 2147483647, background: '#fff',
+      border: '3px solid #d0021b', borderRadius: '10px', padding: '10px 14px', font: '14px Arial',
+      boxShadow: '0 6px 24px rgba(0,0,0,.35)'
+    });
+    d.innerHTML = '<b>Fiches GBS :</b> recherche en attente. Cliquez sur <b>« La Garantie »</b> pour continuer.';
+    document.body.appendChild(d);
   } else {
     // ElsaPro recharge souvent son contenu : on revérifie régulièrement
     setInterval(boutonElsa, 1500);
