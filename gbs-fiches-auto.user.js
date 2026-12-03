@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fiches GBS auto (ElsaPro -> GBS)
 // @namespace    gea-garantie
-// @version      2.1
+// @version      2.2
 // @description  Lit le véhicule dans ElsaPro (VIN, moteur, boîte), demande le code dommage ou un libellé et affiche les fiches pédagogiques GBS applicables.
 // @match        https://grp.volkswagenag.com/elsapro/*
 // @match        https://www.gbs-garantie.fr/*
@@ -13,6 +13,8 @@
 // @grant        GM_getValue
 // @grant        GM_deleteValue
 // @grant        unsafeWindow
+// @grant        GM_xmlhttpRequest
+// @connect      ruizbf96-hash.github.io
 // @run-at       document-idle
 // @noframes
 // ==/UserScript==
@@ -145,7 +147,7 @@
     if (!v) return;
     const b = document.createElement('button');
     b.id = 'gbs-auto-btn';
-    b.textContent = 'DGI';
+    b.innerHTML = `DGI <span style="font-weight:normal;font-size:10px;opacity:.85">v${VERSION}</span>`;
     b.title = `${v.marques[0]} · modèle ${v.modele} · moteur ${v.moteur} · boîte ${v.boite}`;
     Object.assign(b.style, {
       position: 'fixed', bottom: '20px', right: '20px', zIndex: 2147483647, padding: '10px 16px',
@@ -154,6 +156,66 @@
     });
     b.onclick = () => ouvrirSaisie(v);
     document.body.appendChild(b);
+    verifierMaj();
+  }
+
+  // ---------- Mises à jour ----------
+  const VERSION = (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) || '?';
+  const SCRIPT_URL = 'https://ruizbf96-hash.github.io/gbs-fiches/gbs-fiches-auto.user.js';
+  const plusRecente = (a, b) => { // a > b ?
+    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let i = 0; i < Math.max(x.length, y.length); i++) {
+      if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+    }
+    return false;
+  };
+  function verifierMaj() {
+    const cache = GM_getValue('gbsMaj', null);
+    if (cache && Date.now() - cache.ts < 60 * 60 * 1000) { signalerMaj(cache.v); return; } // au plus 1 fois par heure
+    if (typeof GM_xmlhttpRequest === 'undefined') return;
+    GM_xmlhttpRequest({
+      method: 'GET', url: `${SCRIPT_URL}?t=${Date.now()}`, timeout: 10000,
+      onload: r => {
+        const m = (r.responseText || '').match(/@version\s+(\S+)/);
+        if (!m) return;
+        GM_setValue('gbsMaj', { v: m[1], ts: Date.now() });
+        signalerMaj(m[1]);
+      }
+    });
+  }
+  function signalerMaj(enLigne) {
+    if (!plusRecente(enLigne, VERSION)) return;
+    const b = document.getElementById('gbs-auto-btn');
+    if (b && !b.dataset.maj) {
+      b.dataset.maj = '1';
+      b.innerHTML += ' <span title="Mise à jour disponible">⬆</span>';
+      b.style.outline = '3px solid #ffd400';
+    }
+    // pop-up, sauf si « Plus tard » il y a moins de 4 h
+    if (Date.now() - GM_getValue('gbsMajPlusTard', 0) < 4 * 60 * 60 * 1000) return;
+    if (document.getElementById('gbs-auto-maj')) return;
+    const d = document.createElement('div');
+    d.id = 'gbs-auto-maj';
+    Object.assign(d.style, {
+      position: 'fixed', bottom: '70px', right: '20px', width: '300px', zIndex: 2147483647, background: '#fff',
+      border: '3px solid #d0021b', borderRadius: '10px', padding: '12px', font: '13px Arial',
+      boxShadow: '0 6px 24px rgba(0,0,0,.35)'
+    });
+    d.innerHTML = `<div style="font-weight:bold;font-size:14px;margin-bottom:4px">Mise à jour DGI disponible</div>
+      <div style="margin-bottom:10px">Nouvelle version <b>${enLigne}</b> (vous avez la ${VERSION}).<br>
+      Cliquez sur « Mettre à jour », puis sur <b>« Mettre à jour »</b> dans l'onglet Tampermonkey, et rechargez ElsaPro (F5).</div>`;
+    const ok = document.createElement('button');
+    ok.textContent = 'Mettre à jour';
+    Object.assign(ok.style, { padding: '7px 12px', background: '#d0021b', color: '#fff', border: 'none',
+      borderRadius: '5px', fontWeight: 'bold', cursor: 'pointer', marginRight: '6px' });
+    ok.onclick = () => { window.open(SCRIPT_URL, '_blank'); d.remove(); };
+    const tard = document.createElement('button');
+    tard.textContent = 'Plus tard';
+    Object.assign(tard.style, { padding: '7px 12px', background: '#fff', border: '1px solid #aaa',
+      borderRadius: '5px', cursor: 'pointer' });
+    tard.onclick = () => { GM_setValue('gbsMajPlusTard', Date.now()); d.remove(); };
+    d.append(ok, tard);
+    document.body.appendChild(d);
   }
 
   // ---------- Partie 2 : GBS ----------

@@ -42,7 +42,7 @@
 <div class="wrap">
   <h1>📄 Fiches GBS auto</h1>
   <div class="sub">Depuis un dossier ElsaPro, un bouton rouge « DGI » retrouve tout seul les fiches pédagogiques GBS qui correspondent au véhicule (modèle, moteur, boîte).</div>
-  <p>Version actuelle : <span class="ver" id="version">2.1</span></p>
+  <p>Version actuelle : <span class="ver" id="version">2.2</span></p>
 
   <div class="choice">
     <a href="#maj"><b>🔄 J'utilise déjà l'outil</b><span>Mettre à jour en 1 minute</span></a>
@@ -61,10 +61,10 @@
   <div class="box">
     <b>Vous aviez copié-collé le script à la main ?</b> Il faut supprimer l'ancienne copie, sinon deux versions tournent en même temps :<br>
     cliquez sur l'icône Tampermonkey (en haut à droite du navigateur) → <b>Tableau de bord</b>.
-    S'il y a <b>deux</b> lignes « Fiches GBS », supprimez celle dont la version n'est pas <b>2.1</b> (icône 🗑 à droite de la ligne).
+    S'il y a <b>deux</b> lignes « Fiches GBS », supprimez celle dont la version n'est pas <b>2.2</b> (icône 🗑 à droite de la ligne).
   </div>
   <div class="box ok">
-    <b>Comment vérifier ?</b> Icône Tampermonkey → <b>Tableau de bord</b> : la ligne « Fiches GBS auto » doit indiquer la version <b id="version2">2.1</b> et être activée (interrupteur vert).
+    <b>Comment vérifier ?</b> La version est écrite sur le bouton rouge dans ElsaPro (ex. « DGI v2.2 »). Quand une nouvelle version sort, le bouton affiche ⬆ et une fenêtre propose « Mettre à jour ». Sinon : Icône Tampermonkey → <b>Tableau de bord</b> : la ligne « Fiches GBS auto » doit indiquer la version <b id="version2">2.2</b> et être activée (interrupteur vert).
   </div>
 
   <!-- ================= INSTALLATION ================= -->
@@ -168,13 +168,13 @@
     <tr><td>GBS affiche « Vous êtes déconnecté »</td>
         <td>Le script passe tout seul par la page d'entrée GBS (outils-gbs.fr). Si elle s'affiche, cliquez sur <b>« La Garantie »</b> (entouré en rouge) : les fiches s'affichent ensuite automatiquement.</td></tr>
     <tr><td>GBS s'ouvre mais sans panneau orange</td>
-        <td>Vérifiez que vous êtes en version <b>2.1</b> (voir « Mettre à jour » plus haut) et qu'il n'y a qu'un seul script « Fiches GBS » dans le tableau de bord.</td></tr>
+        <td>Vérifiez que vous êtes en version <b>2.2</b> (voir « Mettre à jour » plus haut) et qu'il n'y a qu'un seul script « Fiches GBS » dans le tableau de bord.</td></tr>
     <tr><td>Le panneau dit « Aucune fiche applicable trouvée »</td>
         <td>Essayez un mot plus court ou le code dommage. Le panneau n'affiche que les fiches compatibles avec le modèle, le moteur et la boîte du véhicule.</td></tr>
     <tr><td>Forcer une mise à jour</td>
         <td>Icône Tampermonkey → <b>Utilitaires</b> → <b>Rechercher des mises à jour des scripts</b>.</td></tr>
   </table>
-  <p style="color:#aaa;font-size:12px;text-align:right;margin-top:24px">Guide mis à jour le 3 décembre 2026 (v11)</p>
+  <p style="color:#aaa;font-size:12px;text-align:right;margin-top:24px">Guide mis à jour le 3 décembre 2026 (v12)</p>
 </div>
 <script>
   // Étape 1 : choix du navigateur -> affiche l'installation correspondante
