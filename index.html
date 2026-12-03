@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiches GBS auto – Installation</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #f4f5f7; color: #222; margin: 0; }
+  .wrap { max-width: 720px; margin: 40px auto; background: #fff; border-radius: 12px; padding: 28px 34px; box-shadow: 0 4px 18px rgba(0,0,0,.08); }
+  h1 { margin: 0 0 6px; font-size: 24px; }
+  .sub { color: #666; margin-bottom: 24px; }
+  .btn { display: inline-block; background: #f39200; color: #fff; text-decoration: none; font-weight: bold; padding: 14px 26px; border-radius: 8px; font-size: 16px; }
+  .btn:hover { background: #d98200; }
+  .ver { color: #888; font-size: 13px; margin-left: 10px; }
+  ol { line-height: 1.7; padding-left: 20px; }
+  code { background: #f0f0f0; padding: 2px 6px; border-radius: 4px; }
+  .box { background: #fff7ec; border-left: 4px solid #f39200; padding: 10px 14px; border-radius: 6px; margin-top: 20px; font-size: 14px; }
+  h2 { font-size: 17px; margin-top: 28px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📄 Fiches GBS auto</h1>
+  <div class="sub">Recherche automatique des fiches pédagogiques GBS depuis ElsaPro (modèle, moteur et boîte lus dans le dossier).</div>
+
+  <h2>1. Préparer le navigateur (une seule fois)</h2>
+  <ol>
+    <li>Installer l'extension <b>Tampermonkey</b> (Chrome Web Store ou modules complémentaires Edge).</li>
+    <li>Ouvrir <code>chrome://extensions</code> ou <code>edge://extensions</code>, activer le <b>Mode développeur</b>,
+      puis dans <b>Détails</b> de Tampermonkey activer <b>« Autoriser les scripts utilisateur »</b> si l'option existe.</li>
+  </ol>
+
+  <h2>2. Installer le script</h2>
+  <p><a class="btn" href="gbs-fiches-auto.user.js">Installer Fiches GBS auto</a><span class="ver">Tampermonkey s'ouvre → cliquer sur « Installer »</span></p>
+
+  <h2>3. Utilisation</h2>
+  <ol>
+    <li>Ouvrir un dossier dans ElsaPro.</li>
+    <li>Cliquer sur le bouton orange <b>📄 Fiches GBS</b> en bas à droite.</li>
+    <li>Taper un code dommage (<code>9450</code>) ou un libellé (<code>clignotant</code>), puis Entrée.</li>
+  </ol>
+
+  <div class="box">
+    <b>Mises à jour :</b> automatiques. Tampermonkey vérifie les nouvelles versions tout seul.
+    Pour forcer : icône Tampermonkey → <i>Utilitaires</i> → <i>Rechercher des mises à jour des scripts</i>.<br>
+    Si l'ancienne version avait été collée à la main, la supprimer d'abord dans le tableau de bord Tampermonkey.
+  </div>
+</div>
+</body>
+</html>
