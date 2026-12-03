@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fiches GBS auto (ElsaPro -> GBS)
 // @namespace    gea-garantie
-// @version      2.7
+// @version      2.8
 // @description  Lit le véhicule dans ElsaPro (VIN, moteur, boîte), demande le code dommage ou un libellé et affiche les fiches pédagogiques GBS applicables.
 // @match        https://grp.volkswagenag.com/elsapro/*
 // @match        https://www.gbs-garantie.fr/*
@@ -163,6 +163,24 @@
   }
   async function chargerLignesGBS() {
     if (lignesGBS && Date.now() - lignesTs < 30 * 60 * 1000) return lignesGBS;
+    // copie de la liste mémorisée lors du dernier passage sur la page des fiches GBS (valable 3 jours)
+    const copie = GM_getValue('gbsLignes', null);
+    const copieOk = copie && copie.lignes && copie.lignes.length && Date.now() - copie.ts < 3 * 24 * 3600 * 1000;
+    if (typeof GM_xmlhttpRequest !== 'undefined') {
+      // mise à jour par l'adresse de données que GBS utilise (notée sur la page des fiches)
+      const ajax = GM_getValue('gbsAjax', '');
+      if (ajax && !(copieOk && Date.now() - copie.ts < 12 * 3600 * 1000)) {
+        try {
+          const rj = await requeteGBS(ajax);
+          if (/vous [êe]tes d[ée]connect[ée]/i.test(rj.responseText || '') || rj.status === 403) throw 'deconnecte';
+          const j = JSON.parse(rj.responseText);
+          const data = Array.isArray(j) ? j : (j.data || j.aaData || []);
+          const lignes = data.map(x => Array.isArray(x) ? x : Object.values(x));
+          if (lignes.length) { memoriserLignes(lignes); return lignes; }
+        } catch (e) { if (e === 'deconnecte' && !copieOk) throw e; }
+      }
+    }
+    if (copieOk) { lignesGBS = copie.lignes; lignesTs = Date.now(); return lignesGBS; }
     if (typeof GM_xmlhttpRequest === 'undefined') throw 'indisponible';
     const r = await requeteGBS(GBS_URL);
     const html = r.responseText || '';
@@ -181,8 +199,12 @@
       lignes = data.map(x => Array.isArray(x) ? x : Object.values(x));
     }
     if (!lignes.length) throw 'format';
-    lignesGBS = lignes; lignesTs = Date.now();
+    memoriserLignes(lignes);
     return lignes;
+  }
+  function memoriserLignes(lignes) {
+    lignesGBS = lignes; lignesTs = Date.now();
+    GM_setValue('gbsLignes', { ts: Date.now(), lignes });
   }
   function messagePanneau(html) {
     document.getElementById('gbs-auto-panel')?.remove();
@@ -215,8 +237,9 @@
         b.onclick = () => window.open(GRP_URL, '_blank');
         d.appendChild(b);
       } else {
-        // liste illisible depuis ElsaPro : on ouvre GBS comme avant
-        document.getElementById('gbs-auto-panel')?.remove();
+        // liste pas encore connue : on ouvre GBS comme avant ; la page des fiches mémorisera la liste
+        messagePanneau(`<b>Fiches GBS</b><div style="margin-top:6px">Première utilisation : DGI ouvre GBS une fois pour
+          mémoriser la liste des fiches. Les prochaines recherches s'afficheront <b>directement ici</b>.</div>`);
         console.info('[DGI] recherche sur place impossible (' + err + '), ouverture de GBS');
         secours();
       }
@@ -522,6 +545,26 @@
     };
     lancer();
     window.addEventListener('hashchange', lancer);
+    // mémorise la liste des fiches (et l'adresse de ses données) pour les recherches depuis ElsaPro
+    let tours = 0;
+    const memo = setInterval(() => {
+      const $ = PAGE.jQuery;
+      const tbl = $ && $('table.dataTable');
+      if (tbl && tbl.length && $.fn.dataTable.isDataTable(tbl[0])) {
+        const dt = tbl.DataTable();
+        const lignes = JSON.parse(JSON.stringify(dt.rows().data().toArray()))
+          .map(x => Array.isArray(x) ? x : Object.values(x));
+        if (lignes.length) {
+          clearInterval(memo);
+          GM_setValue('gbsLignes', { ts: Date.now(), lignes });
+          try {
+            const a = dt.ajax && dt.ajax.url && dt.ajax.url();
+            if (a && typeof a === 'string') GM_setValue('gbsAjax', new URL(a, location.href).href);
+          } catch (e) { /* pas de source de données séparée */ }
+        }
+      }
+      if (++tours > 60) clearInterval(memo);
+    }, 1000);
   } else if (location.host === 'grp.global.volkswagenag.com') {
     // Portail GRP : si une recherche DGI attend, on entoure le lien GBS (la page se construit en plusieurs fois)
     if (!requeteEnAttente()) return;
