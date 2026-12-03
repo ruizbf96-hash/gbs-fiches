@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fiches GBS auto (ElsaPro -> GBS)
 // @namespace    gea-garantie
-// @version      2.5
+// @version      2.6
 // @description  Lit le véhicule dans ElsaPro (VIN, moteur, boîte), demande le code dommage ou un libellé et affiche les fiches pédagogiques GBS applicables.
 // @match        https://grp.volkswagenag.com/elsapro/*
 // @match        https://www.gbs-garantie.fr/*
@@ -171,10 +171,12 @@
   };
   function verifierMaj() {
     const cache = GM_getValue('gbsMaj', null);
-    if (cache && Date.now() - cache.ts < 60 * 60 * 1000) { signalerMaj(cache.v); return; } // au plus 1 fois par heure
+    // au plus une vérification toutes les 5 minutes (on garde la dernière réponse entre-temps)
+    if (cache && Date.now() - cache.ts < 5 * 60 * 1000) { signalerMaj(cache.v); return; }
     if (typeof GM_xmlhttpRequest === 'undefined') return;
     GM_xmlhttpRequest({
       method: 'GET', url: `${SCRIPT_URL}?t=${Date.now()}`, timeout: 10000,
+      headers: { 'Cache-Control': 'no-cache' },
       onload: r => {
         const m = (r.responseText || '').match(/@version\s+(\S+)/);
         if (!m) return;
