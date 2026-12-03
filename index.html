@@ -80,7 +80,6 @@
   <div class="nav-section" id="nav-chrome">
   <h3>Étape 2 – Installation Chrome</h3>
   <ol>
-    <li class="autre-nav"></li>
     <li><b>Installer Tampermonkey :</b> cliquez sur
       <a class="btn sec" href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo" target="_blank">Tampermonkey pour Chrome</a>,
       puis sur <b>« Ajouter à Chrome »</b> et confirmez avec <b>« Ajouter l'extension »</b>.</li>
@@ -100,7 +99,6 @@
   <div class="nav-section" id="nav-edge">
   <h3>Étape 2 – Installation Edge</h3>
   <ol>
-    <li class="autre-nav"></li>
     <li><b>Installer Tampermonkey :</b> cliquez sur
       <a class="btn sec" href="https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd" target="_blank">Tampermonkey pour Edge</a>,
       puis sur <b>« Obtenir »</b> et confirmez avec <b>« Ajouter l'extension »</b>.</li>
@@ -150,21 +148,10 @@
   (function () {
     const ua = navigator.userAgent;
     const actuel = /Edg\//.test(ua) ? 'edge' : (/Chrome\//.test(ua) && !/OPR\//.test(ua) ? 'chrome' : '');
-    const ici = location.href.split('#')[0];
     if (actuel) document.getElementById('hint-' + actuel).textContent = 'Installation ' + (actuel === 'edge' ? 'Edge' : 'Chrome') + ' · navigateur actuel';
-    const msgAutre = {
-      // choisi Edge mais la page est ouverte ailleurs
-      edge: '<b>Ouvrez d\'abord ce guide dans Edge</b>, sinon les liens s\'ouvriront dans le mauvais navigateur : '
-        + '<a class="btn sec" href="microsoft-edge:' + ici + '">Ouvrir ce guide dans Edge</a>'
-        + '<br><span class="note">Chrome demande « Ouvrir Microsoft Edge ? » : cliquez sur Ouvrir.</span>',
-      chrome: '<b>Ouvrez d\'abord ce guide dans Chrome</b>, sinon les liens s\'ouvriront dans le mauvais navigateur : ouvrez Chrome et collez-y cette adresse '
-        + '<button class="btn sec copier" data-txt="' + ici + '">Copier l\'adresse</button>'
-    };
     function choisir(nav, defiler) {
       document.querySelectorAll('.nav-section').forEach(el => el.style.display = el.id === 'nav-' + nav ? '' : 'none');
       document.querySelectorAll('.nav-choice a').forEach(a => a.classList.toggle('actif', a.dataset.nav === nav));
-      const li = document.querySelector('#nav-' + nav + ' .autre-nav');
-      if (actuel && actuel !== nav) { li.innerHTML = msgAutre[nav]; li.style.display = ''; } else li.style.display = 'none';
       if (defiler) document.getElementById('nav-' + nav).scrollIntoView({ behavior: 'smooth' });
     }
     document.querySelectorAll('.nav-section').forEach(el => el.style.display = 'none');
