@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fiches GBS auto (ElsaPro -> GBS)
 // @namespace    gea-garantie
-// @version      1.8
+// @version      1.9
 // @description  Lit le véhicule dans ElsaPro (VIN, moteur, boîte), demande le code dommage ou un libellé et affiche les fiches pédagogiques GBS applicables.
 // @match        https://grp.volkswagenag.com/elsapro/*
 // @match        https://www.gbs-garantie.fr/*
@@ -281,11 +281,46 @@
     };
   }
 
+  function bandeauConnexion() {
+    if (document.getElementById('gbs-auto-connexion')) return;
+    const lien = [...document.querySelectorAll('a')].find(a => /cliquez/i.test(a.textContent));
+    const d = document.createElement('div');
+    d.id = 'gbs-auto-connexion';
+    Object.assign(d.style, {
+      position: 'fixed', top: '20px', right: '20px', width: '420px', zIndex: 2147483647, background: '#fff',
+      border: '3px solid #d0021b', borderRadius: '10px', padding: '14px', font: '14px Arial',
+      boxShadow: '0 6px 24px rgba(0,0,0,.35)'
+    });
+    d.innerHTML = `
+      <div style="font-weight:bold;font-size:15px;margin-bottom:6px">Fiches GBS : connexion à GBS nécessaire</div>
+      <div style="margin-bottom:10px">Vous n'êtes pas encore connecté à GBS dans ce navigateur (même si GRP est ouvert).
+        Connectez-vous via GRP : <b>la recherche reprendra toute seule</b> (pendant 10 minutes).</div>`;
+    const b = document.createElement('button');
+    b.textContent = 'Se connecter via GRP';
+    Object.assign(b.style, { padding: '8px 14px', background: '#d0021b', color: '#fff', border: 'none',
+      borderRadius: '5px', fontWeight: 'bold', cursor: 'pointer' });
+    b.onclick = () => { if (lien) lien.click(); else alert('Cliquez sur « Cliquez-ici » dans la page GBS.'); };
+    d.appendChild(b);
+    document.body.appendChild(d);
+  }
+
   // ---------- Démarrage ----------
   if (location.host.includes('gbs-garantie.fr')) {
     // Après la connexion GRP, GBS peut revenir sur une autre page : on renvoie vers les fiches
     if (!/^\/worksheets\/?$/.test(location.pathname)) {
-      if (!/\.pdf$/i.test(location.pathname) && requeteEnAttente()) location.href = GBS_URL;
+      if (/\.pdf$/i.test(location.pathname) || !requeteEnAttente()) return;
+      // Pas connecté à GBS (page 403 « Vous êtes déconnecté ») : surtout ne pas renvoyer vers les fiches,
+      // sinon GBS renvoie ici et la page tourne en boucle. On aide à se connecter via GRP.
+      const texte = (document.body && document.body.innerText) || '';
+      if (/^\/403/.test(location.pathname) || /d[ée]connect[ée]|pas connect[ée]/i.test(texte)) {
+        bandeauConnexion();
+        return;
+      }
+      // anti-boucle : une seule redirection toutes les 5 secondes
+      const dernier = GM_getValue('gbsRedir', 0);
+      if (Date.now() - dernier < 5000) return;
+      GM_setValue('gbsRedir', Date.now());
+      location.href = GBS_URL;
       return;
     }
     const lancer = () => {
