@@ -1,12 +1,13 @@
 // ==UserScript==
 // @name         Fiches GBS auto (ElsaPro -> GBS)
 // @namespace    gea-garantie
-// @version      2.4
+// @version      2.5
 // @description  Lit le véhicule dans ElsaPro (VIN, moteur, boîte), demande le code dommage ou un libellé et affiche les fiches pédagogiques GBS applicables.
 // @match        https://grp.volkswagenag.com/elsapro/*
 // @match        https://www.gbs-garantie.fr/*
 // @match        http://www.gbs-garantie.fr/*
 // @match        https://www.outils-gbs.fr/*
+// @match        https://grp.global.volkswagenag.com/gui/*
 // @updateURL    https://ruizbf96-hash.github.io/gbs-fiches/gbs-fiches-auto.user.js
 // @downloadURL  https://ruizbf96-hash.github.io/gbs-fiches/gbs-fiches-auto.user.js
 // @grant        GM_setValue
@@ -23,6 +24,7 @@
   'use strict';
 
   const GBS_URL = 'https://www.gbs-garantie.fr/worksheets';
+  const GRP_URL = 'https://grp.global.volkswagenag.com/gui/eu-west-1/';
   // Avec des @grant, le script tourne dans un bac à sable : le jQuery de la page n'est visible que via unsafeWindow
   const PAGE = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
 
@@ -361,7 +363,13 @@
         <li>Ouvrez <b>GBS</b> depuis GRP, puis <b>« La Garantie »</b>.</li>
         <li>Les fiches de votre recherche s'afficheront <b>toutes seules</b> (pendant 10 minutes).</li>
       </ol>
-      <div style="color:#777;font-size:12px">Ensuite, vous restez connecté : les recherches suivantes s'ouvriront directement.</div>`;
+      <div style="color:#777;font-size:12px;margin-bottom:10px">Ensuite, vous restez connecté : les recherches suivantes s'ouvriront directement.</div>`;
+    const b = document.createElement('button');
+    b.textContent = 'Ouvrir le portail GRP';
+    Object.assign(b.style, { padding: '8px 14px', background: '#d0021b', color: '#fff', border: 'none',
+      borderRadius: '5px', fontWeight: 'bold', cursor: 'pointer' });
+    b.onclick = () => window.open(GRP_URL, '_blank');
+    d.appendChild(b);
     document.body.appendChild(d);
   }
 
@@ -423,6 +431,27 @@
     };
     lancer();
     window.addEventListener('hashchange', lancer);
+  } else if (location.host === 'grp.global.volkswagenag.com') {
+    // Portail GRP : si une recherche DGI attend, on entoure le lien GBS (la page se construit en plusieurs fois)
+    if (!requeteEnAttente()) return;
+    let n = 0, vu = false;
+    const t = setInterval(() => {
+      const liens = [...document.querySelectorAll('a, [role="link"], button')].filter(a =>
+        /gbs|outils-gbs|garantie/i.test(a.href || '') || /^\s*(GBS|Group Business Service|La Garantie)\b/i.test(a.textContent || ''));
+      liens.forEach(a => { a.style.outline = '4px solid #d0021b'; a.style.outlineOffset = '3px'; vu = true; });
+      if (!document.getElementById('gbs-auto-grp')) {
+        const d = document.createElement('div');
+        d.id = 'gbs-auto-grp';
+        Object.assign(d.style, {
+          position: 'fixed', bottom: '20px', right: '20px', zIndex: 2147483647, background: '#fff',
+          border: '3px solid #d0021b', borderRadius: '10px', padding: '10px 14px', font: '14px Arial',
+          boxShadow: '0 6px 24px rgba(0,0,0,.35)', maxWidth: '360px'
+        });
+        d.innerHTML = '<b>Fiches GBS :</b> recherche en attente. Ouvrez <b>GBS</b> (puis « La Garantie ») : les fiches s\'afficheront toutes seules.';
+        document.body.appendChild(d);
+      }
+      if (vu || ++n > 20) clearInterval(t);
+    }, 1000);
   } else if (location.host.includes('outils-gbs.fr')) {
     // Page d'entrée GBS : si une recherche attend, on rappelle de continuer vers « La Garantie »
     if (!requeteEnAttente()) return;
