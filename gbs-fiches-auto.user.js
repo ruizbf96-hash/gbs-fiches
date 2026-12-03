@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fiches GBS auto (ElsaPro -> GBS)
 // @namespace    gea-garantie
-// @version      1.5
+// @version      1.6
 // @description  Lit le véhicule dans ElsaPro (VIN, moteur, boîte), demande le code dommage ou un libellé et affiche les fiches pédagogiques GBS applicables.
 // @match        https://grp.volkswagenag.com/elsapro/*
 // @match        https://www.gbs-garantie.fr/*
@@ -11,6 +11,7 @@
 // @grant        GM_setValue
 // @grant        GM_getValue
 // @grant        GM_deleteValue
+// @grant        unsafeWindow
 // @run-at       document-idle
 // @noframes
 // ==/UserScript==
@@ -19,6 +20,8 @@
   'use strict';
 
   const GBS_URL = 'https://www.gbs-garantie.fr/worksheets';
+  // Avec des @grant, le script tourne dans un bac à sable : le jQuery de la page n'est visible que via unsafeWindow
+  const PAGE = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
 
   // ---------- Partie 1 : ElsaPro ----------
   // En-tête type : "(00000, TMBXXXXXXXX000000, KAROQ AMB TS110/1,5A7A, 2023, NU73MD, DXDB, VHQ, NOM PRENOM)"
@@ -163,7 +166,7 @@
   const ok = (champFiche, valeur) => !champFiche || !valeur || champFiche.toUpperCase() === valeur.toUpperCase();
 
   function chercherGBS(q) {
-    const $ = window.jQuery;
+    const $ = PAGE.jQuery;
     const tbl = $ && $('table.dataTable');
     if (!tbl || !tbl.length || !$.fn.dataTable.isDataTable(tbl[0])) return false;
     const dt = tbl.DataTable();
