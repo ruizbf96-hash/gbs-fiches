@@ -28,6 +28,10 @@
   .kbd { border: 1px solid #bbb; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: 13px; background: #fafafa; }
   table { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 8px; }
   td { border-top: 1px solid #eee; padding: 8px 6px; vertical-align: top; }
+  .nav-choice a.actif { border-color: #f39200; background: #fff7ec; }
+  .copier { padding: 3px 10px !important; font-size: 13px !important; cursor: pointer; }
+  .note { color: #777; font-size: 13px; }
+  .nav-section li { margin: 10px 0; }
   td:first-child { width: 38%; font-weight: bold; }
 </style>
 </head>
@@ -65,38 +69,55 @@
   <p>L'outil fonctionne grâce à <b>Tampermonkey</b>, une extension gratuite du navigateur qui ajoute de petits programmes à certains sites web.
      Ici, elle ajoute le bouton rouge « DGI » dans ElsaPro et la liste des fiches dans GBS. Vous ne l'installez qu'une fois.</p>
 
-  <div class="box" id="nav-box">
-    <b>Important :</b> faites l'installation <b>dans le navigateur où vous ouvrez ElsaPro</b>.
-    Une extension installée dans Chrome ne fonctionne pas dans Edge, et inversement.
-    <div id="nav-detect" style="margin-top:8px"></div>
+  <h3>Étape 1 – Choisir votre navigateur</h3>
+  <p>Choisissez le navigateur <b>dans lequel vous ouvrez ElsaPro</b> (une extension installée dans Chrome ne fonctionne pas dans Edge, et inversement) :</p>
+  <div class="choice nav-choice">
+    <a href="#nav-chrome" data-nav="chrome"><b>Google Chrome</b><span id="hint-chrome">Installation Chrome</span></a>
+    <a href="#nav-edge" data-nav="edge"><b>Microsoft Edge</b><span id="hint-edge">Installation Edge</span></a>
   </div>
 
-  <h3>Étape 1 – Installer l'extension Tampermonkey</h3>
+  <!-- ---------- Installation Chrome ---------- -->
+  <div class="nav-section" id="nav-chrome">
+  <h3>Étape 2 – Installation Chrome</h3>
   <ol>
-    <li id="lien-store">Cliquez sur le bouton de <b>votre</b> navigateur :<br><br>
-      <a class="btn sec" href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo" target="_blank">Tampermonkey pour Chrome</a>
-      &nbsp;
-      <a class="btn sec" href="https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd" target="_blank">Tampermonkey pour Edge</a><br><br></li>
-    <li id="etape-ajouter">Cliquez sur <b>« Ajouter à Chrome »</b> (ou <b>« Obtenir »</b> sur Edge), puis confirmez avec <b>« Ajouter l'extension »</b>.</li>
-    <li>Conseillé : cliquez sur l'icône puzzle 🧩 en haut à droite du navigateur, puis sur l'épingle 📌 à côté de Tampermonkey pour garder son icône visible.</li>
+    <li class="autre-nav"></li>
+    <li><b>Installer Tampermonkey :</b> cliquez sur
+      <a class="btn sec" href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo" target="_blank">Tampermonkey pour Chrome</a>,
+      puis sur <b>« Ajouter à Chrome »</b> et confirmez avec <b>« Ajouter l'extension »</b>.</li>
+    <li>Conseillé : cliquez sur l'icône puzzle 🧩 en haut à droite, puis sur l'épingle 📌 à côté de Tampermonkey pour garder son icône visible.</li>
+    <li><b>Autoriser Tampermonkey :</b> dans la barre d'adresse, tapez <code>chrome://extensions</code> puis <span class="kbd">Entrée</span>
+      <button class="btn sec copier" data-txt="chrome://extensions">Copier</button>
+      <br><span class="note">(Chrome interdit d'ouvrir cette page par un lien : il faut la taper ou la coller.)</span></li>
+    <li>Activez l'interrupteur <b>« Mode développeur »</b> en haut à droite.</li>
+    <li>Sur la carte Tampermonkey, cliquez sur <b>« Détails »</b>, puis activez <b>« Autoriser les scripts utilisateur »</b> si l'option existe.</li>
+    <li><b>Installer Fiches GBS auto :</b> cliquez sur
+      <a class="btn" href="gbs-fiches-auto.user.js">Installer Fiches GBS auto</a><br>
+      Un onglet Tampermonkey s'ouvre : cliquez sur <b>« Installer »</b>, puis fermez l'onglet.</li>
   </ol>
-  <div class="box">Sur un poste de l'entreprise, si l'installation d'extensions est bloquée, il faut demander à l'informatique.</div>
+  </div>
 
-  <h3>Étape 2 – Autoriser Tampermonkey (réglage du navigateur)</h3>
-  <p>Les versions récentes de Chrome et Edge demandent une autorisation en plus. Sans elle, le script est installé mais <b>ne fait rien</b>.</p>
+  <!-- ---------- Installation Edge ---------- -->
+  <div class="nav-section" id="nav-edge">
+  <h3>Étape 2 – Installation Edge</h3>
   <ol>
-    <li id="etape-ext">Dans la barre d'adresse, tapez <code>chrome://extensions</code> (Chrome) ou <code>edge://extensions</code> (Edge), puis <span class="kbd">Entrée</span>.</li>
-    <li id="etape-dev">Activez l'interrupteur <b>« Mode développeur »</b> (en haut à droite sur Chrome, à gauche sur Edge).</li>
-    <li>Sur la carte Tampermonkey, cliquez sur <b>« Détails »</b>.</li>
-    <li>Si vous voyez l'option <b>« Autoriser les scripts utilisateur »</b>, activez-la. Si elle n'existe pas, il n'y a rien à faire.</li>
+    <li class="autre-nav"></li>
+    <li><b>Installer Tampermonkey :</b> cliquez sur
+      <a class="btn sec" href="https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd" target="_blank">Tampermonkey pour Edge</a>,
+      puis sur <b>« Obtenir »</b> et confirmez avec <b>« Ajouter l'extension »</b>.</li>
+    <li>Conseillé : cliquez sur l'icône puzzle 🧩 en haut à droite, puis sur l'œil 👁 à côté de Tampermonkey pour garder son icône visible.</li>
+    <li><b>Autoriser Tampermonkey :</b> dans la barre d'adresse, tapez <code>edge://extensions</code> puis <span class="kbd">Entrée</span>
+      <button class="btn sec copier" data-txt="edge://extensions">Copier</button>
+      <br><span class="note">(Edge interdit d'ouvrir cette page par un lien : il faut la taper ou la coller.)</span></li>
+    <li>Activez l'interrupteur <b>« Mode développeur »</b> dans le menu de gauche.</li>
+    <li>Sur la carte Tampermonkey, cliquez sur <b>« Détails »</b>, puis activez <b>« Autoriser les scripts utilisateur »</b> si l'option existe.</li>
+    <li><b>Installer Fiches GBS auto :</b> cliquez sur
+      <a class="btn" href="gbs-fiches-auto.user.js">Installer Fiches GBS auto</a><br>
+      Un onglet Tampermonkey s'ouvre : cliquez sur <b>« Installer »</b>, puis fermez l'onglet.</li>
   </ol>
+  </div>
 
-  <h3>Étape 3 – Installer Fiches GBS auto</h3>
-  <ol>
-    <li>Cliquez sur :<br><br><a class="btn" href="gbs-fiches-auto.user.js">Installer Fiches GBS auto</a><br><br></li>
-    <li>Un onglet Tampermonkey s'ouvre : cliquez sur <b>« Installer »</b>, puis fermez l'onglet.</li>
-    <li>Si à la place une page pleine de texte s'affiche, c'est que Tampermonkey n'est pas installé ou pas activé : reprenez les étapes 1 et 2.</li>
-  </ol>
+  <div class="box">Si en cliquant sur « Installer Fiches GBS auto » une page pleine de texte s'affiche, Tampermonkey n'est pas installé ou pas autorisé dans ce navigateur : reprenez l'étape 2.
+    Sur un poste de l'entreprise, si l'installation d'extensions est bloquée, il faut demander à l'informatique.</div>
   <div class="box ok">C'est fini. Les mises à jour suivantes seront installées <b>automatiquement</b> par Tampermonkey.</div>
 
   <!-- ================= UTILISATION ================= -->
@@ -125,42 +146,34 @@
   </table>
 </div>
 <script>
-  // Adapte le guide au navigateur utilisé (un lien s'ouvre toujours dans le navigateur courant)
+  // Étape 1 : choix du navigateur -> affiche l'installation correspondante
   (function () {
     const ua = navigator.userAgent;
-    const edge = /Edg\//.test(ua);
-    const chrome = !edge && /Chrome\//.test(ua) && !/OPR\//.test(ua);
+    const actuel = /Edg\//.test(ua) ? 'edge' : (/Chrome\//.test(ua) && !/OPR\//.test(ua) ? 'chrome' : '');
     const ici = location.href.split('#')[0];
-    const d = document.getElementById('nav-detect');
-    if (!edge && !chrome) {
-      d.innerHTML = '⚠️ Ce navigateur n\'est ni Chrome ni Edge. Ouvrez ce guide dans Chrome ou Edge (celui où vous utilisez ElsaPro).'
-        + ' <a href="microsoft-edge:' + ici + '">Ouvrir ce guide dans Edge</a>';
-      return;
+    if (actuel) document.getElementById('hint-' + actuel).textContent = 'Installation ' + (actuel === 'edge' ? 'Edge' : 'Chrome') + ' · navigateur actuel';
+    const msgAutre = {
+      // choisi Edge mais la page est ouverte ailleurs
+      edge: '<b>Ouvrez d\'abord ce guide dans Edge</b>, sinon les liens s\'ouvriront dans le mauvais navigateur : '
+        + '<a class="btn sec" href="microsoft-edge:' + ici + '">Ouvrir ce guide dans Edge</a>'
+        + '<br><span class="note">Chrome demande « Ouvrir Microsoft Edge ? » : cliquez sur Ouvrir.</span>',
+      chrome: '<b>Ouvrez d\'abord ce guide dans Chrome</b>, sinon les liens s\'ouvriront dans le mauvais navigateur : ouvrez Chrome et collez-y cette adresse '
+        + '<button class="btn sec copier" data-txt="' + ici + '">Copier l\'adresse</button>'
+    };
+    function choisir(nav, defiler) {
+      document.querySelectorAll('.nav-section').forEach(el => el.style.display = el.id === 'nav-' + nav ? '' : 'none');
+      document.querySelectorAll('.nav-choice a').forEach(a => a.classList.toggle('actif', a.dataset.nav === nav));
+      const li = document.querySelector('#nav-' + nav + ' .autre-nav');
+      if (actuel && actuel !== nav) { li.innerHTML = msgAutre[nav]; li.style.display = ''; } else li.style.display = 'none';
+      if (defiler) document.getElementById('nav-' + nav).scrollIntoView({ behavior: 'smooth' });
     }
-    const nom = edge ? 'Edge' : 'Chrome';
-    const store = edge
-      ? 'https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd'
-      : 'https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo';
-    d.innerHTML = edge
-      ? 'Vous êtes sur <b>Microsoft Edge</b>. Si vous utilisez ElsaPro dans <b>Chrome</b>, ouvrez Chrome et collez-y cette adresse : '
-        + '<code>' + ici + '</code> <button id="copier" class="btn sec" style="padding:3px 10px;font-size:13px;cursor:pointer">Copier l\'adresse</button>'
-      : 'Vous êtes sur <b>Google Chrome</b>. Si vous utilisez ElsaPro dans <b>Edge</b> : '
-        + '<a class="btn sec" style="padding:5px 12px;font-size:13px" href="microsoft-edge:' + ici + '">Ouvrir ce guide dans Edge</a>';
-    const btnCopier = document.getElementById('copier');
-    if (btnCopier) btnCopier.onclick = () => navigator.clipboard.writeText(ici).then(() => btnCopier.textContent = 'Copié ✓');
-    document.getElementById('lien-store').innerHTML = 'Cliquez sur :<br><br><a class="btn sec" href="' + store
-      + '" target="_blank">Installer Tampermonkey pour ' + nom + '</a><br><br>';
-    document.getElementById('etape-ajouter').innerHTML = edge
-      ? 'Sur la page du store Edge, cliquez sur <b>« Obtenir »</b>, puis confirmez avec <b>« Ajouter l\'extension »</b>.'
-      : 'Sur la page du Chrome Web Store, cliquez sur <b>« Ajouter à Chrome »</b>, puis confirmez avec <b>« Ajouter l\'extension »</b>.';
-    const adr = edge ? 'edge://extensions' : 'chrome://extensions';
-    document.getElementById('etape-ext').innerHTML = 'Dans la barre d\'adresse, tapez <code>' + adr
-      + '</code> puis <span class="kbd">Entrée</span>. <button id="copier2" class="btn sec" style="padding:3px 10px;font-size:13px;cursor:pointer">Copier</button>'
-      + '<br><span style="color:#777;font-size:13px">(Le navigateur interdit d\'ouvrir cette page par un lien : il faut la taper ou la coller.)</span>';
-    const c2 = document.getElementById('copier2');
-    c2.onclick = () => navigator.clipboard.writeText(adr).then(() => c2.textContent = 'Copié ✓');
-    document.getElementById('etape-dev').innerHTML = 'Activez l\'interrupteur <b>« Mode développeur »</b> ('
-      + (edge ? 'dans le menu à gauche' : 'en haut à droite') + ').';
+    document.querySelectorAll('.nav-section').forEach(el => el.style.display = 'none');
+    document.querySelectorAll('.nav-choice a').forEach(a => a.onclick = e => { e.preventDefault(); choisir(a.dataset.nav, true); });
+    if (/^#nav-(edge|chrome)$/.test(location.hash)) choisir(location.hash.slice(5), true);
+    document.addEventListener('click', e => {
+      const b = e.target.closest('.copier'); if (!b) return;
+      navigator.clipboard.writeText(b.dataset.txt).then(() => b.textContent = 'Copié ✓');
+    });
   })();
 
   // Affiche la version réellement en ligne (lue dans le script)
