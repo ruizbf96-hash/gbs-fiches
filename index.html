@@ -3,218 +3,178 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fiches GBS auto – Guide d'installation</title>
+<title>DGI – Installation pas à pas</title>
 <style>
+  * { box-sizing: border-box; }
   body { font-family: Arial, sans-serif; background: #f4f5f7; color: #222; margin: 0; line-height: 1.5; }
-  .wrap { max-width: 760px; margin: 32px auto; background: #fff; border-radius: 12px; padding: 28px 34px; box-shadow: 0 4px 18px rgba(0,0,0,.08); }
-  h1 { margin: 0 0 6px; font-size: 26px; }
-  .sub { color: #555; margin-bottom: 18px; }
-  h2 { font-size: 19px; margin: 34px 0 6px; padding-bottom: 6px; border-bottom: 2px solid #f39200; }
-  h3 { font-size: 15px; margin: 20px 0 4px; }
-  ol { padding-left: 22px; }
-  li { margin: 6px 0; }
-  code { background: #f0f0f0; padding: 1px 6px; border-radius: 4px; }
-  .btn { display: inline-block; background: #f39200; color: #fff; text-decoration: none; font-weight: bold; padding: 13px 24px; border-radius: 8px; font-size: 16px; }
-  .btn:hover { background: #d98200; }
-  .btn.sec { background: #fff; color: #f39200; border: 2px solid #f39200; padding: 9px 16px; font-size: 14px; }
-  .ver { display: inline-block; background: #222; color: #fff; border-radius: 20px; padding: 3px 12px; font-size: 13px; font-weight: bold; }
-  .box { background: #fff7ec; border-left: 4px solid #f39200; padding: 10px 14px; border-radius: 6px; margin: 14px 0; font-size: 14px; }
+  .wrap { max-width: 760px; margin: 24px auto; background: #fff; border-radius: 14px; padding: 26px 32px 22px; box-shadow: 0 4px 18px rgba(0,0,0,.08); }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+  .logo { background: #d0021b; color: #fff; font-weight: bold; border-radius: 8px; padding: 8px 14px; font-size: 18px; }
+  h1 { font-size: 22px; margin: 0; }
+  .progress { height: 8px; background: #eee; border-radius: 4px; margin: 16px 0 4px; overflow: hidden; }
+  .progress div { height: 100%; background: #d0021b; width: 0; transition: width .3s; }
+  .compteur { color: #888; font-size: 13px; margin-bottom: 14px; }
+  .etape h2 { font-size: 24px; margin: 6px 0 10px; }
+  .etape p { font-size: 18px; margin: 8px 0; }
+  .etape img { display: block; max-width: 100%; margin: 16px auto 6px; border: 1px solid #ddd; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,.1); }
+  .gros { display: inline-block; background: #d0021b; color: #fff; text-decoration: none; font-weight: bold; padding: 16px 28px; border-radius: 10px; font-size: 19px; border: none; cursor: pointer; margin: 8px 0; }
+  .gros:hover { background: #a80016; }
+  .choix { display: flex; gap: 16px; flex-wrap: wrap; margin: 18px 0; }
+  .choix button { flex: 1; min-width: 220px; font-size: 20px; padding: 26px 12px; border: 3px solid #ddd; border-radius: 12px; background: #fff; cursor: pointer; font-weight: bold; }
+  .choix button:hover { border-color: #d0021b; background: #fff5f5; }
+  .choix small { display: block; font-weight: normal; color: #888; font-size: 13px; margin-top: 4px; }
+  .nav { display: flex; justify-content: space-between; align-items: center; margin-top: 22px; padding-top: 16px; border-top: 1px solid #eee; }
+  .nav button { font-size: 17px; padding: 12px 22px; border-radius: 8px; cursor: pointer; }
+  .suivant { background: #222; color: #fff; border: none; font-weight: bold; }
+  .precedent { background: #fff; border: 1px solid #bbb; color: #444; }
+  .astuce { background: #fff7ec; border-left: 4px solid #f39200; padding: 10px 14px; border-radius: 6px; font-size: 15px; margin: 14px 0; }
   .ok { background: #eef8ee; border-left-color: #2e8b3a; }
-  .choice { display: flex; gap: 12px; flex-wrap: wrap; margin: 16px 0 4px; }
-  .choice a { flex: 1; min-width: 220px; text-decoration: none; color: #222; border: 2px solid #ddd; border-radius: 10px; padding: 12px 14px; }
-  .choice a:hover { border-color: #f39200; }
-  .choice b { display: block; font-size: 15px; margin-bottom: 2px; }
-  .choice span { color: #666; font-size: 13px; }
-  .kbd { border: 1px solid #bbb; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: 13px; background: #fafafa; }
-  table { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 8px; }
+  code { background: #f0f0f0; padding: 2px 6px; border-radius: 4px; }
+  .kbd { border: 1px solid #bbb; border-bottom-width: 2px; border-radius: 4px; padding: 0 6px; background: #fafafa; }
+  .bas { text-align: center; font-size: 13px; color: #999; margin-top: 18px; }
+  .bas a { color: #777; }
+  details { margin-top: 16px; font-size: 15px; }
+  summary { cursor: pointer; color: #555; }
+  table { border-collapse: collapse; width: 100%; margin-top: 8px; }
   td { border-top: 1px solid #eee; padding: 8px 6px; vertical-align: top; }
-  .nav-choice a.actif { border-color: #f39200; background: #fff7ec; }
-  .copier { padding: 3px 10px !important; font-size: 13px !important; cursor: pointer; }
-  .note { color: #777; font-size: 13px; }
-  .nav-section li { margin: 10px 0; }
-  .capture { margin: 10px 0 4px; }
-  .capture img { display: block; width: 100%; height: auto; border: 1px solid #ddd; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
-  .capture figcaption { color: #777; font-size: 12px; margin-top: 4px; }
   td:first-child { width: 38%; font-weight: bold; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>📄 Fiches GBS auto</h1>
-  <div class="sub">Depuis un dossier ElsaPro, un bouton rouge « DGI » retrouve tout seul les fiches pédagogiques GBS qui correspondent au véhicule (modèle, moteur, boîte).</div>
-  <p>Version actuelle : <span class="ver" id="version">2.2</span></p>
-
-  <div class="choice">
-    <a href="#maj"><b>🔄 J'utilise déjà l'outil</b><span>Mettre à jour en 1 minute</span></a>
-    <a href="#install"><b>🆕 Je ne l'ai jamais installé</b><span>Installation complète, environ 5 minutes</span></a>
+  <header><span class="logo">DGI</span><h1>Installation pas à pas</h1></header>
+  <div class="progress"><div id="barre"></div></div>
+  <div class="compteur" id="compteur"></div>
+  <div class="etape" id="etape"></div>
+  <div class="nav" id="nav">
+    <button class="precedent" id="precedent">← Retour</button>
+    <button class="suivant" id="suivant">C'est fait, suivant →</button>
   </div>
 
-  <!-- ================= MISE À JOUR ================= -->
-  <h2 id="maj">🔄 Mettre à jour (si vous avez déjà le bouton dans ElsaPro)</h2>
-  <ol>
-    <li>Cliquez sur ce bouton :<br><br>
-      <a class="btn" href="gbs-fiches-auto.user.js">Mettre à jour Fiches GBS auto</a><br><br></li>
-    <li>Un onglet <b>Tampermonkey</b> s'ouvre avec le texte <i>« Fiches GBS auto »</i>.
-      Cliquez sur le bouton <b>« Mettre à jour »</b> (ou <b>« Réinstaller »</b>).</li>
-    <li>Fermez cet onglet, puis <b>rechargez ElsaPro</b> (touche <span class="kbd">F5</span>).</li>
-  </ol>
-  <div class="box">
-    <b>Vous aviez copié-collé le script à la main ?</b> Il faut supprimer l'ancienne copie, sinon deux versions tournent en même temps :<br>
-    cliquez sur l'icône Tampermonkey (en haut à droite du navigateur) → <b>Tableau de bord</b>.
-    S'il y a <b>deux</b> lignes « Fiches GBS », supprimez celle dont la version n'est pas <b>2.2</b> (icône 🗑 à droite de la ligne).
-  </div>
-  <div class="box ok">
-    <b>Comment vérifier ?</b> La version est écrite sur le bouton rouge dans ElsaPro (ex. « DGI v2.2 »). Quand une nouvelle version sort, le bouton affiche ⬆ et une fenêtre propose « Mettre à jour ». Sinon : Icône Tampermonkey → <b>Tableau de bord</b> : la ligne « Fiches GBS auto » doit indiquer la version <b id="version2">2.2</b> et être activée (interrupteur vert).
-  </div>
-
-  <!-- ================= INSTALLATION ================= -->
-  <h2 id="install">🆕 Première installation</h2>
-  <p>L'outil fonctionne grâce à <b>Tampermonkey</b>, une extension gratuite du navigateur qui ajoute de petits programmes à certains sites web.
-     Ici, elle ajoute le bouton rouge « DGI » dans ElsaPro et la liste des fiches dans GBS. Vous ne l'installez qu'une fois.</p>
-
-  <h3>Étape 1 – Choisir votre navigateur</h3>
-  <p>Choisissez le navigateur <b>dans lequel vous ouvrez ElsaPro</b> (une extension installée dans Chrome ne fonctionne pas dans Edge, et inversement) :</p>
-  <div class="choice nav-choice">
-    <a href="#nav-chrome" data-nav="chrome"><b>Google Chrome</b><span id="hint-chrome">Installation Chrome</span></a>
-    <a href="#nav-edge" data-nav="edge"><b>Microsoft Edge</b><span id="hint-edge">Installation Edge</span></a>
-  </div>
-
-  <!-- ---------- Installation Chrome ---------- -->
-  <div class="nav-section" id="nav-chrome">
-  <h3>Étape 2 – Installation Chrome</h3>
-  <ol>
-    <li id="ouvrir-chrome" style="display:none"><b>Vous êtes sur Edge :</b> ouvrez d'abord ce guide dans Chrome.
-      Edge ne peut pas lancer Chrome tout seul : copiez l'adresse, ouvrez Chrome et collez-la dans la barre d'adresse.
-      <button class="btn sec copier" id="copier-chrome">Copier l'adresse</button></li>
-    <li><b>Installer Tampermonkey :</b> cliquez sur
-      <a class="btn sec" href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo" target="_blank">Tampermonkey pour Chrome</a>,
-      puis sur <b>« Ajouter à Chrome »</b> et confirmez avec <b>« Ajouter l'extension »</b>.</li>
-    <li><b>Question de consentement de Tampermonkey :</b> juste après l'installation, Tampermonkey ouvre un onglet qui demande votre accord
-      (envoi de statistiques d'utilisation anonymes).
-      <b>La réponse n'a aucun effet sur l'outil : il fonctionne dans les deux cas.</b>
-      Sur un poste d'entreprise, on conseille de <b>refuser</b>. Ensuite, fermez cet onglet et revenez à ce guide.</li>
-    <li><b>Afficher l'icône Tampermonkey :</b> cliquez sur l'icône puzzle 🧩 en haut à droite du navigateur, puis sur l'épingle 📌 à côté de Tampermonkey.
-      L'icône Tampermonkey (carré noir) reste alors visible à côté de la barre d'adresse.</li>
-    <li><b>Ouvrir les réglages :</b> faites un <b>clic droit</b> sur l'icône Tampermonkey, puis choisissez <b>« Gérer l'extension »</b>.</li>
-    <li><b>Autoriser Tampermonkey :</b> dans la page qui s'ouvre, descendez jusqu'à <b>« Autoriser les scripts utilisateur »</b> et activez l'interrupteur (il devient <b>vert</b>).
-      Ne touchez pas aux autres options.
-      <br><span class="note">Pas d'option « Autoriser les scripts utilisateur » ? Tapez <code>chrome://extensions</code> dans la barre d'adresse
-      <button class="btn sec copier" data-txt="chrome://extensions">Copier</button>, activez <b>« Mode développeur »</b> (en haut à droite), puis revenez à cette étape.</span></li>
-    <li><b>Installer Fiches GBS auto :</b> cliquez sur
-      <a class="btn" href="gbs-fiches-auto.user.js">Installer Fiches GBS auto</a><br>
-      Un onglet Tampermonkey s'ouvre : cliquez sur <b>« Installer »</b>, puis fermez l'onglet.</li>
-  </ol>
-  </div>
-
-  <!-- ---------- Installation Edge ---------- -->
-  <div class="nav-section" id="nav-edge">
-  <h3>Étape 2 – Installation Edge</h3>
-  <ol>
-    <li id="ouvrir-edge" style="display:none"><b>Vous êtes sur Chrome :</b> ouvrez d'abord ce guide dans Edge
-      <a class="btn sec" id="lien-ouvrir-edge" href="microsoft-edge:https://ruizbf96-hash.github.io/gbs-fiches/#nav-edge">Ouvrir ce guide dans Edge</a>
-      <br><span class="note">Chrome demande « Ouvrir Microsoft Edge ? » : cliquez sur Ouvrir.</span>
-      <div id="secours-edge" style="display:none;margin-top:8px">
-        <b>Edge ne s'est pas ouvert ?</b> Ouvrez Edge vous-même, puis collez-y l'adresse du guide :
-        <button class="btn sec copier" id="copier-edge">Copier l'adresse</button>
-      </div></li>
-    <li><b>Installer Tampermonkey :</b> cliquez sur
-      <a class="btn sec" href="https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd" target="_blank">Tampermonkey pour Edge</a>,
-      puis sur <b>« Obtenir »</b> et confirmez avec <b>« Ajouter une extension »</b>.
-      <figure class="capture"><img src="img/edge-1-store.png" alt="Cliquez sur « Obtenir »" style="max-width:620px"><figcaption>Cliquez sur « Obtenir »</figcaption></figure>
-      <figure class="capture"><img src="img/edge-2-ajouter.png" alt="Confirmez avec « Ajouter une extension »" style="max-width:380px"><figcaption>Confirmez avec « Ajouter une extension »</figcaption></figure>
-      <figure class="capture"><img src="img/edge-3-installe.png" alt="Tampermonkey est installé" style="max-width:300px"><figcaption>Tampermonkey est installé</figcaption></figure></li>
-    <li><b>Question de consentement de Tampermonkey :</b> juste après l'installation, Tampermonkey ouvre un onglet qui demande votre accord
-      (envoi de statistiques d'utilisation anonymes).
-      <b>La réponse n'a aucun effet sur l'outil : il fonctionne dans les deux cas.</b>
-      Sur un poste d'entreprise, on conseille de <b>refuser</b>. Ensuite, fermez cet onglet et revenez à ce guide.</li>
-    <li><b>Afficher l'icône Tampermonkey :</b> cliquez sur l'icône puzzle 🧩 en haut à droite du navigateur, puis sur l'épingle 📌 à droite de Tampermonkey.
-      L'icône Tampermonkey (carré noir) reste alors visible à côté de la barre d'adresse.
-      <figure class="capture"><img src="img/edge-4-epingler.png" alt="Cliquez sur l'épingle à droite de Tampermonkey" style="max-width:300px"><figcaption>Cliquez sur l'épingle à droite de Tampermonkey</figcaption></figure></li>
-    <li><b>Ouvrir les réglages :</b> faites un <b>clic droit</b> sur l'icône Tampermonkey, puis choisissez <b>« Gérer l'extension »</b>.
-      <figure class="capture"><img src="img/edge-5-gerer.png" alt="Clic droit sur l'icône Tampermonkey → « Gérer l'extension »" style="max-width:320px"><figcaption>Clic droit sur l'icône Tampermonkey → « Gérer l'extension »</figcaption></figure></li>
-    <li><b>Autoriser Tampermonkey :</b> dans la page qui s'ouvre, descendez jusqu'à <b>« Autoriser les scripts utilisateur »</b> et activez l'interrupteur (il devient <b>vert</b>).
-      Ne touchez pas aux autres options.
-      <br><span class="note">Pas d'option « Autoriser les scripts utilisateur » ? Tapez <code>edge://extensions</code> dans la barre d'adresse
-      <button class="btn sec copier" data-txt="edge://extensions">Copier</button>, activez <b>« Mode développeur »</b> (dans le menu de gauche), puis revenez à cette étape.</span>
-      <figure class="capture"><img src="img/edge-6-autoriser.png" alt="Activez « Autoriser les scripts utilisateur » (interrupteur vert)" style="max-width:560px"><figcaption>Activez « Autoriser les scripts utilisateur » (interrupteur vert)</figcaption></figure></li>
-    <li><b>Installer Fiches GBS auto :</b> cliquez sur
-      <a class="btn" href="gbs-fiches-auto.user.js">Installer Fiches GBS auto</a><br>
-      Un onglet Tampermonkey s'ouvre : cliquez sur <b>« Installer »</b>, puis fermez l'onglet.
-      <figure class="capture"><img src="img/edge-7-script.png" alt="Cliquez sur « Installer » (ou « Réinstaller » si le script est déjà installé)" style="max-width:640px"><figcaption>Cliquez sur « Installer » (ou « Réinstaller » si le script est déjà installé)</figcaption></figure></li>
-  </ol>
-  </div>
-
-  <div class="box">Si en cliquant sur « Installer Fiches GBS auto » une page pleine de texte s'affiche, Tampermonkey n'est pas installé ou pas autorisé dans ce navigateur : reprenez l'étape 2.
-    Sur un poste de l'entreprise, si l'installation d'extensions est bloquée, il faut demander à l'informatique.</div>
-  <div class="box ok">C'est fini. Les mises à jour suivantes seront installées <b>automatiquement</b> par Tampermonkey.</div>
-
-  <!-- ================= UTILISATION ================= -->
-  <h2>▶️ Utilisation</h2>
-  <ol>
-    <li>Ouvrez un dossier dans <b>ElsaPro</b>.</li>
-    <li>Cliquez sur le bouton rouge <b>DGI</b> en bas à droite de l'écran.</li>
-    <li>Tapez un <b>code dommage</b> (ex. <code>9450</code>) ou un <b>mot</b> (ex. <code>clignotant</code>), puis <span class="kbd">Entrée</span>.</li>
-    <li>GBS s'ouvre dans un nouvel onglet avec un <b>panneau orange</b> listant les fiches qui correspondent au véhicule. Cliquez sur une fiche pour l'ouvrir.</li>
-  </ol>
-  <div class="box">Si vous n'êtes pas connecté à GBS, le script passe par la page d'entrée GBS : cliquez sur <b>« La Garantie »</b> si elle vous est demandée, les fiches s'affichent ensuite toutes seules.</div>
-
-  <!-- ================= DÉPANNAGE ================= -->
-  <h2>🛠 Ça ne marche pas ?</h2>
-  <table>
-    <tr><td>Pas de bouton rouge « DGI » dans ElsaPro</td>
-        <td>Rechargez la page (<span class="kbd">F5</span>). Vérifiez dans le tableau de bord Tampermonkey que le script est activé, et refaites l'étape 2.</td></tr>
-    <tr><td>Message « Chrome a bloqué l'ouverture de GBS »</td>
-        <td>Cliquez sur l'icône de fenêtre bloquée à droite de la barre d'adresse → <b>« Toujours autoriser les pop-ups »</b> pour grp.volkswagenag.com.</td></tr>
-    <tr><td>GBS affiche « Vous êtes déconnecté »</td>
-        <td>Le script passe tout seul par la page d'entrée GBS (outils-gbs.fr). Si elle s'affiche, cliquez sur <b>« La Garantie »</b> (entouré en rouge) : les fiches s'affichent ensuite automatiquement.</td></tr>
-    <tr><td>GBS s'ouvre mais sans panneau orange</td>
-        <td>Vérifiez que vous êtes en version <b>2.2</b> (voir « Mettre à jour » plus haut) et qu'il n'y a qu'un seul script « Fiches GBS » dans le tableau de bord.</td></tr>
-    <tr><td>Le panneau dit « Aucune fiche applicable trouvée »</td>
-        <td>Essayez un mot plus court ou le code dommage. Le panneau n'affiche que les fiches compatibles avec le modèle, le moteur et la boîte du véhicule.</td></tr>
-    <tr><td>Forcer une mise à jour</td>
-        <td>Icône Tampermonkey → <b>Utilitaires</b> → <b>Rechercher des mises à jour des scripts</b>.</td></tr>
-  </table>
-  <p style="color:#aaa;font-size:12px;text-align:right;margin-top:24px">Guide mis à jour le 3 décembre 2026 (v12)</p>
+  <details>
+    <summary>Ça ne marche pas ?</summary>
+    <table>
+      <tr><td>Pas de bouton rouge « DGI » dans ElsaPro</td><td>Rechargez ElsaPro (<span class="kbd">F5</span>). Sinon, refaites l'étape « Autoriser » de ce guide.</td></tr>
+      <tr><td>Message « … a bloqué l'ouverture de GBS »</td><td>Cliquez sur l'icône de fenêtre bloquée à droite de la barre d'adresse → « Toujours autoriser les pop-ups ».</td></tr>
+      <tr><td>GBS affiche « Vous êtes déconnecté »</td><td>Le script passe par la page d'entrée GBS : cliquez sur « La Garantie » si elle vous est demandée, les fiches s'affichent ensuite.</td></tr>
+      <tr><td>Aucune fiche trouvée</td><td>Essayez un mot plus court ou le code dommage.</td></tr>
+      <tr><td>Mettre à jour</td><td>Quand une nouvelle version sort, le bouton DGI affiche ⬆ et propose « Mettre à jour ». Sinon : <a href="gbs-fiches-auto.user.js">cliquez ici</a> puis « Mettre à jour ».</td></tr>
+    </table>
+  </details>
+  <div class="bas">Version DGI en ligne : <b id="version">…</b> · <a href="#" id="recommencer">Recommencer le guide</a></div>
 </div>
-<script>
-  // Étape 1 : choix du navigateur -> affiche l'installation correspondante
-  (function () {
-    const ua = navigator.userAgent;
-    const actuel = /Edg\//.test(ua) ? 'edge' : (/Chrome\//.test(ua) && !/OPR\//.test(ua) ? 'chrome' : '');
-    if (actuel) document.getElementById('hint-' + actuel).textContent = 'Installation ' + (actuel === 'edge' ? 'Edge' : 'Chrome') + ' · navigateur actuel';
-    function choisir(nav, defiler) {
-      document.querySelectorAll('.nav-section').forEach(el => el.style.display = el.id === 'nav-' + nav ? '' : 'none');
-      document.querySelectorAll('.nav-choice a').forEach(a => a.classList.toggle('actif', a.dataset.nav === nav));
-      // bouton « Ouvrir ce guide dans Edge » seulement si la page n'est pas déjà dans Edge
-      document.getElementById('ouvrir-edge').style.display = nav === 'edge' && actuel !== 'edge' ? '' : 'none';
-      document.getElementById('ouvrir-chrome').style.display = nav === 'chrome' && actuel !== 'chrome' ? '' : 'none';
-      if (defiler) document.getElementById('nav-' + nav).scrollIntoView({ behavior: 'smooth' });
-    }
-    const adresseEdge = location.href.split('#')[0] + '#nav-edge';
-    document.getElementById('lien-ouvrir-edge').href = 'microsoft-edge:' + adresseEdge;
-    document.getElementById('copier-edge').dataset.txt = adresseEdge;
-    document.getElementById('copier-chrome').dataset.txt = location.href.split('#')[0] + '#nav-chrome';
-    // si Windows ou l'entreprise bloque l'ouverture d'Edge, on propose de copier l'adresse
-    document.getElementById('lien-ouvrir-edge').addEventListener('click', () => {
-      setTimeout(() => { document.getElementById('secours-edge').style.display = ''; }, 1500);
-    });
-    document.querySelectorAll('.nav-section').forEach(el => el.style.display = 'none');
-    document.querySelectorAll('.nav-choice a').forEach(a => a.onclick = e => { e.preventDefault(); choisir(a.dataset.nav, true); });
-    if (/^#nav-(edge|chrome)$/.test(location.hash)) choisir(location.hash.slice(5), true);
-    document.addEventListener('click', e => {
-      const b = e.target.closest('.copier'); if (!b) return;
-      navigator.clipboard.writeText(b.dataset.txt).then(() => b.textContent = 'Copié ✓');
-    });
-  })();
 
-  // Affiche la version réellement en ligne (lue dans le script)
-  fetch('gbs-fiches-auto.user.js', { cache: 'no-store' })
-    .then(r => r.text())
-    .then(t => {
-      const m = t.match(/@version\s+(\S+)/);
-      if (m) ['version', 'version2'].forEach(id => document.getElementById(id).textContent = m[1]);
-    })
-    .catch(() => {});
+<script>
+(function () {
+  const STORE = {
+    edge: 'https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd',
+    chrome: 'https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo'
+  };
+  const ua = navigator.userAgent;
+  const actuel = /Edg\//.test(ua) ? 'edge' : (/Chrome\//.test(ua) && !/OPR\//.test(ua) ? 'chrome' : '');
+  const ici = location.href.split('#')[0];
+  const img = (f, alt) => `<img src="img/${f}" alt="${alt}">`;
+
+  // Étapes communes ; le texte change seulement là où Chrome et Edge diffèrent
+  function etapes(nav) {
+    const E = nav === 'edge';
+    const N = E ? 'Edge' : 'Chrome';
+    const liste = [];
+    if (actuel !== nav) {
+      liste.push({ titre: `Ouvrez ce guide dans ${N}`, html: E
+        ? `<p>Vous êtes en ce moment dans un autre navigateur. Cliquez sur ce bouton pour continuer dans Edge :</p>
+           <a class="gros" href="microsoft-edge:${ici}#edge">Ouvrir ce guide dans Edge</a>
+           <div class="astuce">Si une question « Ouvrir Microsoft Edge ? » apparaît, cliquez sur <b>Ouvrir</b>.<br>
+           Si rien ne se passe : ouvrez Edge vous-même et allez sur <code>${ici}</code></div>`
+        : `<p>Vous êtes en ce moment dans un autre navigateur. Ouvrez <b>Google Chrome</b> et allez sur cette adresse :</p>
+           <p><code>${ici}</code></p>
+           <button class="gros" id="copier">Copier l'adresse</button>` });
+    }
+    liste.push(
+      { titre: 'Installez Tampermonkey',
+        html: `<p>Tampermonkey est une extension gratuite qui fait fonctionner le bouton DGI.</p>
+               <p>1. Cliquez sur ce bouton :</p>
+               <a class="gros" href="${STORE[nav]}" target="_blank">Ouvrir la page Tampermonkey</a>
+               <p>2. Sur la page qui s'ouvre, cliquez sur le bouton bleu <b>${E ? '« Obtenir »' : '« Ajouter à Chrome »'}</b>.</p>
+               ${E ? img('edge-1-store.png', 'Bouton Obtenir') : ''}` },
+      { titre: 'Confirmez',
+        html: `<p>Une fenêtre apparaît en haut. Cliquez sur <b>${E ? '« Ajouter une extension »' : '« Ajouter l\'extension »'}</b>.</p>
+               ${E ? img('edge-2-ajouter.png', 'Ajouter une extension') : ''}
+               <div class="astuce">Si un onglet Tampermonkey s'ouvre ensuite et vous pose une question, cliquez sur n'importe quel choix, puis <b>fermez cet onglet</b> et revenez ici.</div>` },
+      { titre: 'Épinglez l\'icône Tampermonkey',
+        html: `<p>En haut à droite du navigateur, cliquez sur la pièce de puzzle 🧩, puis sur l'<b>épingle</b> 📌 à droite de Tampermonkey.</p>
+               ${E ? img('edge-4-epingler.png', 'Épingler Tampermonkey') : ''}
+               <p>Une icône noire avec deux ronds blancs apparaît à côté de la barre d'adresse.</p>` },
+      { titre: 'Ouvrez les réglages de Tampermonkey',
+        html: `<p>Faites un <b>clic droit</b> sur l'icône noire Tampermonkey, puis cliquez sur <b>« Gérer l'extension »</b>.</p>
+               ${E ? img('edge-5-gerer.png', "Gérer l'extension") : ''}` },
+      { titre: 'Autorisez Tampermonkey',
+        html: `<p>Sur la page qui s'ouvre, trouvez <b>« Autoriser les scripts utilisateur »</b> et cliquez sur l'interrupteur pour qu'il devienne <b>vert</b>.</p>
+               ${E ? img('edge-6-autoriser.png', 'Autoriser les scripts utilisateur') : ''}
+               <div class="astuce">Ne touchez à rien d'autre. Ensuite, revenez sur l'onglet de ce guide.</div>` },
+      { titre: 'Installez le bouton DGI',
+        html: `<p>1. Cliquez sur ce bouton :</p>
+               <a class="gros" href="gbs-fiches-auto.user.js">Installer DGI</a>
+               <p>2. Un onglet Tampermonkey s'ouvre : cliquez sur <b>« Installer »</b>, puis fermez cet onglet.</p>
+               ${img('edge-7-script.png', 'Installer le script')}
+               <div class="astuce">Une page pleine de texte s'affiche à la place ? Tampermonkey n'est pas autorisé : revenez à l'étape précédente.</div>` },
+      { titre: 'C\'est terminé ! 🎉',
+        html: `<p>1. Ouvrez un dossier dans <b>ElsaPro</b> (ou appuyez sur <span class="kbd">F5</span> s'il est déjà ouvert).</p>
+               <p>2. Cliquez sur le bouton rouge <b>DGI</b> en bas à droite.</p>
+               <p>3. Tapez un code dommage (ex. <code>9450</code>) ou un mot (ex. <code>clignotant</code>), puis <span class="kbd">Entrée</span>.</p>
+               <div class="astuce ok">Les mises à jour sont automatiques : quand une nouvelle version sort, le bouton DGI affiche ⬆ et vous propose de mettre à jour.</div>` }
+    );
+    return liste;
+  }
+
+  const etat = JSON.parse(localStorage.getItem('dgiGuide') || 'null') || { nav: '', i: 0 };
+  const m = location.hash.match(/^#(edge|chrome)$/);
+  if (m && etat.nav !== m[1]) { etat.nav = m[1]; etat.i = 0; }
+  const sauver = () => localStorage.setItem('dgiGuide', JSON.stringify(etat));
+
+  function afficher() {
+    const zone = document.getElementById('etape');
+    const nav = document.getElementById('nav');
+    if (!etat.nav) {
+      document.getElementById('barre').style.width = '0';
+      document.getElementById('compteur').textContent = 'Étape 1';
+      zone.innerHTML = `<h2>Quel navigateur utilisez-vous pour ElsaPro ?</h2>
+        <div class="choix">
+          <button data-nav="edge">Microsoft Edge<small>${actuel === 'edge' ? 'navigateur actuel' : '&nbsp;'}</small></button>
+          <button data-nav="chrome">Google Chrome<small>${actuel === 'chrome' ? 'navigateur actuel' : '&nbsp;'}</small></button>
+        </div>
+        <div class="astuce">Vous avez déjà le bouton DGI ? Rien à faire : il vous prévient tout seul des mises à jour.</div>`;
+      zone.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => { etat.nav = b.dataset.nav; etat.i = 0; sauver(); afficher(); });
+      nav.style.display = 'none';
+      return;
+    }
+    const liste = etapes(etat.nav);
+    etat.i = Math.min(etat.i, liste.length - 1);
+    const e = liste[etat.i];
+    const total = liste.length + 1;
+    document.getElementById('barre').style.width = Math.round((etat.i + 2) / total * 100) + '%';
+    document.getElementById('compteur').textContent = `Étape ${etat.i + 2} sur ${total} · ${etat.nav === 'edge' ? 'Microsoft Edge' : 'Google Chrome'}`;
+    zone.innerHTML = `<h2>${e.titre}</h2>${e.html}`;
+    const c = document.getElementById('copier');
+    if (c) c.onclick = () => navigator.clipboard.writeText(ici + '#chrome').then(() => c.textContent = 'Copié ✓');
+    nav.style.display = '';
+    const fin = etat.i === liste.length - 1;
+    document.getElementById('suivant').style.visibility = fin ? 'hidden' : 'visible';
+    window.scrollTo(0, 0);
+  }
+  document.getElementById('suivant').onclick = () => { etat.i++; sauver(); afficher(); };
+  document.getElementById('precedent').onclick = () => {
+    if (etat.i === 0) etat.nav = ''; else etat.i--;
+    sauver(); afficher();
+  };
+  document.getElementById('recommencer').onclick = e => { e.preventDefault(); etat.nav = ''; etat.i = 0; sauver(); afficher(); };
+  afficher();
+
+  // Version réellement en ligne (lue dans le script)
+  fetch('gbs-fiches-auto.user.js', { cache: 'no-store' }).then(r => r.text()).then(t => {
+    const v = t.match(/@version\s+(\S+)/); if (v) document.getElementById('version').textContent = v[1];
+  }).catch(() => {});
+})();
 </script>
 </body>
 </html>
