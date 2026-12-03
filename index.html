@@ -99,6 +99,9 @@
   <div class="nav-section" id="nav-edge">
   <h3>Étape 2 – Installation Edge</h3>
   <ol>
+    <li id="ouvrir-edge" style="display:none"><b>Vous êtes sur Chrome :</b> ouvrez d'abord ce guide dans Edge
+      <a class="btn sec" id="lien-ouvrir-edge" href="microsoft-edge:https://ruizbf96-hash.github.io/gbs-fiches/#nav-edge">Ouvrir ce guide dans Edge</a>
+      <br><span class="note">Chrome demande « Ouvrir Microsoft Edge ? » : cliquez sur Ouvrir.</span></li>
     <li><b>Installer Tampermonkey :</b> cliquez sur
       <a class="btn sec" href="https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd" target="_blank">Tampermonkey pour Edge</a>,
       puis sur <b>« Obtenir »</b> et confirmez avec <b>« Ajouter l'extension »</b>.</li>
@@ -152,8 +155,11 @@
     function choisir(nav, defiler) {
       document.querySelectorAll('.nav-section').forEach(el => el.style.display = el.id === 'nav-' + nav ? '' : 'none');
       document.querySelectorAll('.nav-choice a').forEach(a => a.classList.toggle('actif', a.dataset.nav === nav));
+      // bouton « Ouvrir ce guide dans Edge » seulement si la page n'est pas déjà dans Edge
+      document.getElementById('ouvrir-edge').style.display = nav === 'edge' && actuel !== 'edge' ? '' : 'none';
       if (defiler) document.getElementById('nav-' + nav).scrollIntoView({ behavior: 'smooth' });
     }
+    document.getElementById('lien-ouvrir-edge').href = 'microsoft-edge:' + location.href.split('#')[0] + '#nav-edge';
     document.querySelectorAll('.nav-section').forEach(el => el.style.display = 'none');
     document.querySelectorAll('.nav-choice a').forEach(a => a.onclick = e => { e.preventDefault(); choisir(a.dataset.nav, true); });
     if (/^#nav-(edge|chrome)$/.test(location.hash)) choisir(location.hash.slice(5), true);
