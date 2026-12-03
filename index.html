@@ -3,48 +3,130 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fiches GBS auto – Installation</title>
+<title>Fiches GBS auto – Guide d'installation</title>
 <style>
-  body { font-family: Arial, sans-serif; background: #f4f5f7; color: #222; margin: 0; }
-  .wrap { max-width: 720px; margin: 40px auto; background: #fff; border-radius: 12px; padding: 28px 34px; box-shadow: 0 4px 18px rgba(0,0,0,.08); }
-  h1 { margin: 0 0 6px; font-size: 24px; }
-  .sub { color: #666; margin-bottom: 24px; }
-  .btn { display: inline-block; background: #f39200; color: #fff; text-decoration: none; font-weight: bold; padding: 14px 26px; border-radius: 8px; font-size: 16px; }
+  body { font-family: Arial, sans-serif; background: #f4f5f7; color: #222; margin: 0; line-height: 1.5; }
+  .wrap { max-width: 760px; margin: 32px auto; background: #fff; border-radius: 12px; padding: 28px 34px; box-shadow: 0 4px 18px rgba(0,0,0,.08); }
+  h1 { margin: 0 0 6px; font-size: 26px; }
+  .sub { color: #555; margin-bottom: 18px; }
+  h2 { font-size: 19px; margin: 34px 0 6px; padding-bottom: 6px; border-bottom: 2px solid #f39200; }
+  h3 { font-size: 15px; margin: 20px 0 4px; }
+  ol { padding-left: 22px; }
+  li { margin: 6px 0; }
+  code { background: #f0f0f0; padding: 1px 6px; border-radius: 4px; }
+  .btn { display: inline-block; background: #f39200; color: #fff; text-decoration: none; font-weight: bold; padding: 13px 24px; border-radius: 8px; font-size: 16px; }
   .btn:hover { background: #d98200; }
-  .ver { color: #888; font-size: 13px; margin-left: 10px; }
-  ol { line-height: 1.7; padding-left: 20px; }
-  code { background: #f0f0f0; padding: 2px 6px; border-radius: 4px; }
-  .box { background: #fff7ec; border-left: 4px solid #f39200; padding: 10px 14px; border-radius: 6px; margin-top: 20px; font-size: 14px; }
-  h2 { font-size: 17px; margin-top: 28px; }
+  .btn.sec { background: #fff; color: #f39200; border: 2px solid #f39200; padding: 9px 16px; font-size: 14px; }
+  .ver { display: inline-block; background: #222; color: #fff; border-radius: 20px; padding: 3px 12px; font-size: 13px; font-weight: bold; }
+  .box { background: #fff7ec; border-left: 4px solid #f39200; padding: 10px 14px; border-radius: 6px; margin: 14px 0; font-size: 14px; }
+  .ok { background: #eef8ee; border-left-color: #2e8b3a; }
+  .choice { display: flex; gap: 12px; flex-wrap: wrap; margin: 16px 0 4px; }
+  .choice a { flex: 1; min-width: 220px; text-decoration: none; color: #222; border: 2px solid #ddd; border-radius: 10px; padding: 12px 14px; }
+  .choice a:hover { border-color: #f39200; }
+  .choice b { display: block; font-size: 15px; margin-bottom: 2px; }
+  .choice span { color: #666; font-size: 13px; }
+  .kbd { border: 1px solid #bbb; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: 13px; background: #fafafa; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 8px; }
+  td { border-top: 1px solid #eee; padding: 8px 6px; vertical-align: top; }
+  td:first-child { width: 38%; font-weight: bold; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>📄 Fiches GBS auto</h1>
-  <div class="sub">Recherche automatique des fiches pédagogiques GBS depuis ElsaPro (modèle, moteur et boîte lus dans le dossier).</div>
+  <div class="sub">Depuis un dossier ElsaPro, un bouton orange retrouve tout seul les fiches pédagogiques GBS qui correspondent au véhicule (modèle, moteur, boîte).</div>
+  <p>Version actuelle : <span class="ver" id="version">1.6</span></p>
 
-  <h2>1. Préparer le navigateur (une seule fois)</h2>
-  <ol>
-    <li>Installer l'extension <b>Tampermonkey</b> (Chrome Web Store ou modules complémentaires Edge).</li>
-    <li>Ouvrir <code>chrome://extensions</code> ou <code>edge://extensions</code>, activer le <b>Mode développeur</b>,
-      puis dans <b>Détails</b> de Tampermonkey activer <b>« Autoriser les scripts utilisateur »</b> si l'option existe.</li>
-  </ol>
-
-  <h2>2. Installer le script</h2>
-  <p><a class="btn" href="gbs-fiches-auto.user.js">Installer Fiches GBS auto</a><span class="ver">Tampermonkey s'ouvre → cliquer sur « Installer »</span></p>
-
-  <h2>3. Utilisation</h2>
-  <ol>
-    <li>Ouvrir un dossier dans ElsaPro.</li>
-    <li>Cliquer sur le bouton orange <b>📄 Fiches GBS</b> en bas à droite.</li>
-    <li>Taper un code dommage (<code>9450</code>) ou un libellé (<code>clignotant</code>), puis Entrée.</li>
-  </ol>
-
-  <div class="box">
-    <b>Mises à jour :</b> automatiques. Tampermonkey vérifie les nouvelles versions tout seul.
-    Pour forcer : icône Tampermonkey → <i>Utilitaires</i> → <i>Rechercher des mises à jour des scripts</i>.<br>
-    Si l'ancienne version avait été collée à la main, la supprimer d'abord dans le tableau de bord Tampermonkey.
+  <div class="choice">
+    <a href="#maj"><b>🔄 J'utilise déjà l'outil</b><span>Mettre à jour en 1 minute</span></a>
+    <a href="#install"><b>🆕 Je ne l'ai jamais installé</b><span>Installation complète, environ 5 minutes</span></a>
   </div>
+
+  <!-- ================= MISE À JOUR ================= -->
+  <h2 id="maj">🔄 Mettre à jour (si vous avez déjà le bouton orange dans ElsaPro)</h2>
+  <ol>
+    <li>Cliquez sur ce bouton :<br><br>
+      <a class="btn" href="gbs-fiches-auto.user.js">Mettre à jour Fiches GBS auto</a><br><br></li>
+    <li>Un onglet <b>Tampermonkey</b> s'ouvre avec le texte <i>« Fiches GBS auto »</i>.
+      Cliquez sur le bouton <b>« Mettre à jour »</b> (ou <b>« Réinstaller »</b>).</li>
+    <li>Fermez cet onglet, puis <b>rechargez ElsaPro</b> (touche <span class="kbd">F5</span>).</li>
+  </ol>
+  <div class="box">
+    <b>Vous aviez copié-collé le script à la main ?</b> Il faut supprimer l'ancienne copie, sinon deux versions tournent en même temps :<br>
+    cliquez sur l'icône Tampermonkey (en haut à droite du navigateur) → <b>Tableau de bord</b>.
+    S'il y a <b>deux</b> lignes « Fiches GBS », supprimez celle dont la version n'est pas <b>1.6</b> (icône 🗑 à droite de la ligne).
+  </div>
+  <div class="box ok">
+    <b>Comment vérifier ?</b> Icône Tampermonkey → <b>Tableau de bord</b> : la ligne « Fiches GBS auto » doit indiquer la version <b id="version2">1.6</b> et être activée (interrupteur vert).
+  </div>
+
+  <!-- ================= INSTALLATION ================= -->
+  <h2 id="install">🆕 Première installation</h2>
+  <p>L'outil fonctionne grâce à <b>Tampermonkey</b>, une extension gratuite du navigateur qui ajoute de petits programmes à certains sites web.
+     Ici, elle ajoute le bouton orange dans ElsaPro et la liste des fiches dans GBS. Vous ne l'installez qu'une fois.</p>
+
+  <h3>Étape 1 – Installer l'extension Tampermonkey</h3>
+  <ol>
+    <li>Selon votre navigateur, cliquez sur :<br><br>
+      <a class="btn sec" href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo" target="_blank">Tampermonkey pour Chrome</a>
+      &nbsp;
+      <a class="btn sec" href="https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjjpmkeocbnimbnenibjnfnbjecbm" target="_blank">Tampermonkey pour Edge</a><br><br></li>
+    <li>Cliquez sur <b>« Ajouter à Chrome »</b> (ou <b>« Obtenir »</b> sur Edge), puis confirmez avec <b>« Ajouter l'extension »</b>.</li>
+    <li>Conseillé : cliquez sur l'icône puzzle 🧩 en haut à droite du navigateur, puis sur l'épingle 📌 à côté de Tampermonkey pour garder son icône visible.</li>
+  </ol>
+  <div class="box">Sur un poste de l'entreprise, si l'installation d'extensions est bloquée, il faut demander à l'informatique.</div>
+
+  <h3>Étape 2 – Autoriser Tampermonkey (réglage du navigateur)</h3>
+  <p>Les versions récentes de Chrome et Edge demandent une autorisation en plus. Sans elle, le script est installé mais <b>ne fait rien</b>.</p>
+  <ol>
+    <li>Dans la barre d'adresse, tapez <code>chrome://extensions</code> (Chrome) ou <code>edge://extensions</code> (Edge), puis <span class="kbd">Entrée</span>.</li>
+    <li>Activez l'interrupteur <b>« Mode développeur »</b> (en haut à droite sur Chrome, à gauche sur Edge).</li>
+    <li>Sur la carte Tampermonkey, cliquez sur <b>« Détails »</b>.</li>
+    <li>Si vous voyez l'option <b>« Autoriser les scripts utilisateur »</b>, activez-la. Si elle n'existe pas, il n'y a rien à faire.</li>
+  </ol>
+
+  <h3>Étape 3 – Installer Fiches GBS auto</h3>
+  <ol>
+    <li>Cliquez sur :<br><br><a class="btn" href="gbs-fiches-auto.user.js">Installer Fiches GBS auto</a><br><br></li>
+    <li>Un onglet Tampermonkey s'ouvre : cliquez sur <b>« Installer »</b>, puis fermez l'onglet.</li>
+    <li>Si à la place une page pleine de texte s'affiche, c'est que Tampermonkey n'est pas installé ou pas activé : reprenez les étapes 1 et 2.</li>
+  </ol>
+  <div class="box ok">C'est fini. Les mises à jour suivantes seront installées <b>automatiquement</b> par Tampermonkey.</div>
+
+  <!-- ================= UTILISATION ================= -->
+  <h2>▶️ Utilisation</h2>
+  <ol>
+    <li>Ouvrez un dossier dans <b>ElsaPro</b>.</li>
+    <li>Cliquez sur le bouton orange <b>📄 Fiches GBS</b> en bas à droite de l'écran.</li>
+    <li>Tapez un <b>code dommage</b> (ex. <code>9450</code>) ou un <b>mot</b> (ex. <code>clignotant</code>), puis <span class="kbd">Entrée</span>.</li>
+    <li>GBS s'ouvre dans un nouvel onglet avec un <b>panneau orange</b> listant les fiches qui correspondent au véhicule. Cliquez sur une fiche pour l'ouvrir.</li>
+  </ol>
+  <div class="box">Si GBS vous demande de vous connecter, connectez-vous : la recherche reprend toute seule (pendant 10 minutes).</div>
+
+  <!-- ================= DÉPANNAGE ================= -->
+  <h2>🛠 Ça ne marche pas ?</h2>
+  <table>
+    <tr><td>Pas de bouton orange dans ElsaPro</td>
+        <td>Rechargez la page (<span class="kbd">F5</span>). Vérifiez dans le tableau de bord Tampermonkey que le script est activé, et refaites l'étape 2.</td></tr>
+    <tr><td>Message « Chrome a bloqué l'ouverture de GBS »</td>
+        <td>Cliquez sur l'icône de fenêtre bloquée à droite de la barre d'adresse → <b>« Toujours autoriser les pop-ups »</b> pour grp.volkswagenag.com.</td></tr>
+    <tr><td>GBS s'ouvre mais sans panneau orange</td>
+        <td>Vérifiez que vous êtes en version <b>1.6</b> (voir « Mettre à jour » plus haut) et qu'il n'y a qu'un seul script « Fiches GBS » dans le tableau de bord.</td></tr>
+    <tr><td>Le panneau dit « Aucune fiche applicable trouvée »</td>
+        <td>Essayez un mot plus court ou le code dommage. Le panneau n'affiche que les fiches compatibles avec le modèle, le moteur et la boîte du véhicule.</td></tr>
+    <tr><td>Forcer une mise à jour</td>
+        <td>Icône Tampermonkey → <b>Utilitaires</b> → <b>Rechercher des mises à jour des scripts</b>.</td></tr>
+  </table>
 </div>
+<script>
+  // Affiche la version réellement en ligne (lue dans le script)
+  fetch('gbs-fiches-auto.user.js', { cache: 'no-store' })
+    .then(r => r.text())
+    .then(t => {
+      const m = t.match(/@version\s+(\S+)/);
+      if (m) ['version', 'version2'].forEach(id => document.getElementById(id).textContent = m[1]);
+    })
+    .catch(() => {});
+</script>
 </body>
 </html>
