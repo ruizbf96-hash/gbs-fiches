@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fiches GBS auto (ElsaPro -> GBS)
 // @namespace    gea-garantie
-// @version      1.7
+// @version      1.8
 // @description  Lit le véhicule dans ElsaPro (VIN, moteur, boîte), demande le code dommage ou un libellé et affiche les fiches pédagogiques GBS applicables.
 // @match        https://grp.volkswagenag.com/elsapro/*
 // @match        https://www.gbs-garantie.fr/*
@@ -142,11 +142,11 @@
     if (!v) return;
     const b = document.createElement('button');
     b.id = 'gbs-auto-btn';
-    b.textContent = '📄 Fiches GBS';
+    b.textContent = 'DGI';
     b.title = `${v.marques[0]} · modèle ${v.modele} · moteur ${v.moteur} · boîte ${v.boite}`;
     Object.assign(b.style, {
       position: 'fixed', bottom: '20px', right: '20px', zIndex: 2147483647, padding: '10px 16px',
-      background: '#f39200', color: '#fff', border: 'none', borderRadius: '6px',
+      background: '#d0021b', color: '#fff', border: 'none', borderRadius: '6px',
       font: 'bold 13px Arial', cursor: 'pointer', boxShadow: '0 2px 6px rgba(0,0,0,.3)'
     });
     b.onclick = () => ouvrirSaisie(v);
