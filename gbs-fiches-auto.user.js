@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fiches GBS auto (ElsaPro -> GBS)
 // @namespace    gea-garantie
-// @version      1.6
+// @version      1.7
 // @description  Lit le véhicule dans ElsaPro (VIN, moteur, boîte), demande le code dommage ou un libellé et affiche les fiches pédagogiques GBS applicables.
 // @match        https://grp.volkswagenag.com/elsapro/*
 // @match        https://www.gbs-garantie.fr/*
@@ -124,7 +124,9 @@
       if (estCode) p.set('c', saisie.toUpperCase()); else p.set('t', saisie);
       // gardé de côté au cas où GBS passe d'abord par la connexion GRP (l'adresse est alors perdue)
       GM_setValue('gbsRequete', { params: p.toString(), ts: Date.now() });
-      const w = window.open(`${GBS_URL}#gbs=${encodeURIComponent(p.toString())}`, '_blank');
+      // onglet nommé : les recherches suivantes réutilisent l'onglet GBS déjà ouvert
+      const w = window.open(`${GBS_URL}#gbs=${encodeURIComponent(p.toString())}`, 'gbsFiches');
+      if (w) { try { w.focus(); } catch (e) { /* ignoré */ } }
       if (!w) alert('Chrome a bloqué l\'ouverture de GBS : autorisez les pop-ups pour grp.volkswagenag.com (icône à droite de la barre d\'adresse).');
       box.remove();
     };
@@ -226,9 +228,39 @@
           <div style="color:#333"><b>${esc(x.f.dommage)}</b> – ${esc(x.libelle)}</div>
           <div style="color:#777;font-size:12px">À vérifier : ${esc(restr(x.f))} · MAJ ${esc(x.maj)}</div>
         </div>`).join('')}
-      <div style="margin-top:10px;font-size:11px;color:#888">Champ vide dans le nom = applicable à toutes les valeurs. Vérifier les critères d'application de la fiche.</div>`;
+      <div style="margin-top:10px;font-size:11px;color:#888">Champ vide dans le nom = applicable à toutes les valeurs. Vérifier les critères d'application de la fiche.</div>
+      <div style="border-top:2px solid #f39200;margin-top:12px;padding-top:10px">
+        <div style="font-weight:bold;margin-bottom:6px">Nouvelle recherche (même véhicule)</div>
+        <div style="display:flex;gap:6px">
+          <input id="gbs-auto-new" placeholder="code dommage ou libellé, ex. 9450 ou clignotant"
+            style="flex:1;padding:7px;font-size:14px;border:1px solid #aaa;border-radius:5px">
+          <button id="gbs-auto-new-go" style="padding:7px 14px;background:#f39200;color:#fff;border:none;border-radius:5px;font-weight:bold;cursor:pointer">Chercher</button>
+        </div>
+      </div>`;
     document.body.appendChild(d);
     d.querySelector('#gbs-auto-close').onclick = () => d.remove();
+    // Nouvelle recherche sur place, sans ouvrir de fenêtre
+    const champ = d.querySelector('#gbs-auto-new');
+    const relancer = () => {
+      const saisie = champ.value.trim();
+      if (!saisie) return;
+      const estCode = /^[A-Za-z0-9]{4}$/.test(saisie) && /\d/.test(saisie);
+      const q2 = Object.assign({}, q, {
+        code: estCode ? saisie.toUpperCase() : '',
+        texte: estCode ? '' : saisie,
+        mots: estCode ? [] : norm(saisie).split(/\s+/).filter(Boolean)
+      });
+      // met l'adresse à jour sans recharger la page (replaceState ne déclenche pas hashchange)
+      const p = new URLSearchParams({ m: q2.marques.join(','), mo: q2.modele, e: q2.moteur, b: q2.boite, l: q2.libelle });
+      if (estCode) p.set('c', q2.code); else p.set('t', q2.texte);
+      history.replaceState(null, '', `${location.pathname}#gbs=${encodeURIComponent(p.toString())}`);
+      chercherGBS(q2);
+      document.getElementById('gbs-auto-new')?.focus();
+    };
+    d.querySelector('#gbs-auto-new-go').onclick = relancer;
+    champ.addEventListener('keydown', e => { if (e.key === 'Enter') relancer(); });
+    d.scrollTop = d.scrollHeight;
+    champ.focus();
   }
 
   function requeteEnAttente() {
