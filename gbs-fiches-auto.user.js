@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fiches GBS auto (ElsaPro -> GBS)
 // @namespace    gea-garantie
-// @version      2.3
+// @version      2.4
 // @description  Lit le véhicule dans ElsaPro (VIN, moteur, boîte), demande le code dommage ou un libellé et affiche les fiches pédagogiques GBS applicables.
 // @match        https://grp.volkswagenag.com/elsapro/*
 // @match        https://www.gbs-garantie.fr/*
@@ -23,8 +23,6 @@
   'use strict';
 
   const GBS_URL = 'https://www.gbs-garantie.fr/worksheets';
-  // Porte d'entrée GBS depuis GRP : c'est elle qui connecte, puis renvoie vers gbs-garantie.fr/home
-  const PREHOME_URL = 'https://www.outils-gbs.fr/prehome';
   // Avec des @grant, le script tourne dans un bac à sable : le jQuery de la page n'est visible que via unsafeWindow
   const PAGE = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
 
@@ -357,14 +355,13 @@
     });
     d.innerHTML = `
       <div style="font-weight:bold;font-size:15px;margin-bottom:6px">Fiches GBS : connexion à GBS nécessaire</div>
-      <div style="margin-bottom:10px">Vous n'êtes pas encore connecté à GBS dans ce navigateur (même si GRP est ouvert).
-        Le script passe par la page de connexion GBS (outils-gbs.fr) : <b>la recherche reprendra toute seule</b>.</div>`;
-    const b = document.createElement('button');
-    b.textContent = 'Se connecter via GRP';
-    Object.assign(b.style, { padding: '8px 14px', background: '#d0021b', color: '#fff', border: 'none',
-      borderRadius: '5px', fontWeight: 'bold', cursor: 'pointer' });
-    b.onclick = () => { GM_setValue('gbsPrehome', Date.now()); location.href = PREHOME_URL; };
-    d.appendChild(b);
+      <div>Vous n'êtes pas encore connecté à GBS dans ce navigateur.</div>
+      <ol style="margin:8px 0 4px;padding-left:20px;line-height:1.6">
+        <li>Allez sur l'onglet du <b>portail GRP</b>.</li>
+        <li>Ouvrez <b>GBS</b> depuis GRP, puis <b>« La Garantie »</b>.</li>
+        <li>Les fiches de votre recherche s'afficheront <b>toutes seules</b> (pendant 10 minutes).</li>
+      </ol>
+      <div style="color:#777;font-size:12px">Ensuite, vous restez connecté : les recherches suivantes s'ouvriront directement.</div>`;
     document.body.appendChild(d);
   }
 
@@ -399,15 +396,9 @@
       // sinon GBS renvoie ici et la page tourne en boucle. On aide à se connecter via GRP.
       const texte = (document.body && document.body.innerText) || '';
       if (/^\/403/.test(location.pathname) || /d[ée]connect[ée]|pas connect[ée]/i.test(texte)) {
-        // Pas connecté : on passe UNE fois par la page d'entrée GBS (prehome), comme depuis GRP.
-        // Si on y est déjà passé il y a moins d'une minute, on n'insiste pas (pas de boucle) : bouton manuel.
-        const dernier = GM_getValue('gbsPrehome', 0);
-        if (Date.now() - dernier > 60 * 1000) {
-          GM_setValue('gbsPrehome', Date.now());
-          location.href = PREHOME_URL;
-        } else {
-          bandeauConnexion();
-        }
+        // Pas connecté : seule une ouverture de GBS depuis le portail GRP connecte (prehome ouvert directement ne suffit pas).
+        // On l'explique ; la recherche reprend ensuite toute seule (requête gardée 10 min).
+        bandeauConnexion();
         return;
       }
       // Page d'accueil après connexion (gbs-garantie.fr/home) : on va directement aux fiches
