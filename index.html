@@ -74,6 +74,8 @@
   const actuel = /Edg\//.test(ua) ? 'edge' : (/Chrome\//.test(ua) && !/OPR\//.test(ua) ? 'chrome' : '');
   const ici = location.href.split('#')[0];
   const img = (f, alt) => `<img src="img/${f}" alt="${alt}">`;
+  // capture Edge ou Chrome selon le navigateur choisi
+  const capt = (E, fe, fc, alt) => img(E ? fe : fc, alt);
 
   // Étapes communes ; le texte change seulement là où Chrome et Edge diffèrent
   function etapes(nav) {
@@ -95,22 +97,23 @@
         html: `<p>Tampermonkey est une extension gratuite qui fait fonctionner le bouton DGI.</p>
                <p>1. Cliquez sur ce bouton :</p>
                <a class="gros" href="${STORE[nav]}" target="_blank">Ouvrir la page Tampermonkey</a>
-               <p>2. Sur la page qui s'ouvre, cliquez sur le bouton bleu <b>${E ? '« Obtenir »' : '« Ajouter à Chrome »'}</b>.</p>
-               ${E ? img('edge-1-store.png', 'Bouton Obtenir') : ''}` },
+               <p>2. Sur la page qui s'ouvre, cliquez sur le bouton bleu <b>${E ? '« Obtenir »' : '« Ajouter à Google Chrome »'}</b>.</p>
+               ${capt(E, 'edge-1-store.png', 'chrome-1-store.png', 'Bouton bleu du store')}` },
       { titre: 'Confirmez',
         html: `<p>Une fenêtre apparaît en haut. Cliquez sur <b>${E ? '« Ajouter une extension »' : '« Ajouter l\'extension »'}</b>.</p>
-               ${E ? img('edge-2-ajouter.png', 'Ajouter une extension') : ''}
+               ${capt(E, 'edge-2-ajouter.png', 'chrome-2-ajouter.png', 'Confirmer')}
                <div class="astuce">Si un onglet Tampermonkey s'ouvre ensuite et vous pose une question, cliquez sur n'importe quel choix, puis <b>fermez cet onglet</b> et revenez ici.</div>` },
       { titre: 'Épinglez l\'icône Tampermonkey',
         html: `<p>En haut à droite du navigateur, cliquez sur la pièce de puzzle 🧩, puis sur l'<b>épingle</b> 📌 à droite de Tampermonkey.</p>
-               ${E ? img('edge-4-epingler.png', 'Épingler Tampermonkey') : ''}
+               ${E ? img('edge-4-epingler.png', 'Épingler Tampermonkey')
+                   : img('chrome-3-puzzle.png', 'La pièce de puzzle') + img('chrome-4-epingler.png', "L'épingle à droite de Tampermonkey")}
                <p>Une icône noire avec deux ronds blancs apparaît à côté de la barre d'adresse.</p>` },
       { titre: 'Ouvrez les réglages de Tampermonkey',
         html: `<p>Faites un <b>clic droit</b> sur l'icône noire Tampermonkey, puis cliquez sur <b>« Gérer l'extension »</b>.</p>
-               ${E ? img('edge-5-gerer.png', "Gérer l'extension") : ''}` },
+               ${capt(E, 'edge-5-gerer.png', 'chrome-5-gerer.png', "Gérer l'extension")}` },
       { titre: 'Autorisez Tampermonkey',
-        html: `<p>Sur la page qui s'ouvre, trouvez <b>« Autoriser les scripts utilisateur »</b> et cliquez sur l'interrupteur pour qu'il devienne <b>vert</b>.</p>
-               ${E ? img('edge-6-autoriser.png', 'Autoriser les scripts utilisateur') : ''}
+        html: `<p>Sur la page qui s'ouvre, trouvez <b>« Autoriser les scripts utilisateur »</b> et cliquez sur l'interrupteur pour l'activer ${E ? '(il devient <b>vert</b>)' : '(le rond passe <b>à droite</b>)'}.</p>
+               ${capt(E, 'edge-6-autoriser.png', 'chrome-6-autoriser.png', 'Autoriser les scripts utilisateur')}
                <div class="astuce">Ne touchez à rien d'autre. Ensuite, revenez sur l'onglet de ce guide.</div>` },
       { titre: 'Installez le bouton DGI',
         html: `<p>1. Cliquez sur ce bouton :</p>
