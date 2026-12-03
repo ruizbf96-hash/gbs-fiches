@@ -80,6 +80,9 @@
   <div class="nav-section" id="nav-chrome">
   <h3>Étape 2 – Installation Chrome</h3>
   <ol>
+    <li id="ouvrir-chrome" style="display:none"><b>Vous êtes sur Edge :</b> ouvrez d'abord ce guide dans Chrome.
+      Edge ne peut pas lancer Chrome tout seul : copiez l'adresse, ouvrez Chrome et collez-la dans la barre d'adresse.
+      <button class="btn sec copier" id="copier-chrome">Copier l'adresse</button></li>
     <li><b>Installer Tampermonkey :</b> cliquez sur
       <a class="btn sec" href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo" target="_blank">Tampermonkey pour Chrome</a>,
       puis sur <b>« Ajouter à Chrome »</b> et confirmez avec <b>« Ajouter l'extension »</b>.</li>
@@ -157,6 +160,7 @@
     <tr><td>Forcer une mise à jour</td>
         <td>Icône Tampermonkey → <b>Utilitaires</b> → <b>Rechercher des mises à jour des scripts</b>.</td></tr>
   </table>
+  <p style="color:#aaa;font-size:12px;text-align:right;margin-top:24px">Guide mis à jour le 3 décembre 2026 (v6)</p>
 </div>
 <script>
   // Étape 1 : choix du navigateur -> affiche l'installation correspondante
@@ -169,11 +173,13 @@
       document.querySelectorAll('.nav-choice a').forEach(a => a.classList.toggle('actif', a.dataset.nav === nav));
       // bouton « Ouvrir ce guide dans Edge » seulement si la page n'est pas déjà dans Edge
       document.getElementById('ouvrir-edge').style.display = nav === 'edge' && actuel !== 'edge' ? '' : 'none';
+      document.getElementById('ouvrir-chrome').style.display = nav === 'chrome' && actuel !== 'chrome' ? '' : 'none';
       if (defiler) document.getElementById('nav-' + nav).scrollIntoView({ behavior: 'smooth' });
     }
     const adresseEdge = location.href.split('#')[0] + '#nav-edge';
     document.getElementById('lien-ouvrir-edge').href = 'microsoft-edge:' + adresseEdge;
     document.getElementById('copier-edge').dataset.txt = adresseEdge;
+    document.getElementById('copier-chrome').dataset.txt = location.href.split('#')[0] + '#nav-chrome';
     // si Windows ou l'entreprise bloque l'ouverture d'Edge, on propose de copier l'adresse
     document.getElementById('lien-ouvrir-edge').addEventListener('click', () => {
       setTimeout(() => { document.getElementById('secours-edge').style.display = ''; }, 1500);
