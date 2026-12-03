@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fiches GBS auto (ElsaPro -> GBS)
 // @namespace    gea-garantie
-// @version      2.6
+// @version      2.7
 // @description  Lit le véhicule dans ElsaPro (VIN, moteur, boîte), demande le code dommage ou un libellé et affiche les fiches pédagogiques GBS applicables.
 // @match        https://grp.volkswagenag.com/elsapro/*
 // @match        https://www.gbs-garantie.fr/*
@@ -16,6 +16,7 @@
 // @grant        unsafeWindow
 // @grant        GM_xmlhttpRequest
 // @connect      ruizbf96-hash.github.io
+// @connect      www.gbs-garantie.fr
 // @run-at       document-idle
 // @noframes
 // ==/UserScript==
@@ -127,18 +128,99 @@
         m: veh.marques.join(','), mo: veh.modele, e: veh.moteur, b: veh.boite, l: veh.libelle
       });
       if (estCode) p.set('c', saisie.toUpperCase()); else p.set('t', saisie);
-      // gardé de côté au cas où GBS passe d'abord par la connexion GRP (l'adresse est alors perdue)
-      GM_setValue('gbsRequete', { params: p.toString(), ts: Date.now() });
-      // onglet nommé : les recherches suivantes réutilisent l'onglet GBS déjà ouvert
-      const w = window.open(`${GBS_URL}#gbs=${encodeURIComponent(p.toString())}`, 'gbsFiches');
-      if (w) { try { w.focus(); } catch (e) { /* ignoré */ } }
-      if (!w) alert('Chrome a bloqué l\'ouverture de GBS : autorisez les pop-ups pour grp.volkswagenag.com (icône à droite de la barre d\'adresse).');
       box.remove();
+      const q = {
+        marques: veh.marques, code: estCode ? saisie.toUpperCase() : '', texte: estCode ? '' : saisie,
+        mots: estCode ? [] : norm(saisie).split(/\s+/).filter(Boolean),
+        modele: veh.modele, moteur: veh.moteur, boite: veh.boite, libelle: veh.libelle
+      };
+      chercherSurPlace(q, () => ouvrirGBS(p));
     };
     box.querySelector('#gbs-auto-go').onclick = go;
     box.querySelector('#gbs-auto-x').onclick = () => box.remove();
     input.addEventListener('keydown', e => { if (e.key === 'Enter') go(); if (e.key === 'Escape') box.remove(); });
     setTimeout(() => input.focus(), 50);
+  }
+
+  // Ouvre GBS dans un onglet (ancien fonctionnement, utilisé en secours)
+  function ouvrirGBS(p) {
+    // gardé de côté au cas où GBS passe d'abord par la connexion GRP (l'adresse est alors perdue)
+    GM_setValue('gbsRequete', { params: p.toString(), ts: Date.now() });
+    // onglet nommé : les recherches suivantes réutilisent l'onglet GBS déjà ouvert
+    const w = window.open(`${GBS_URL}#gbs=${encodeURIComponent(p.toString())}`, 'gbsFiches');
+    if (w) { try { w.focus(); } catch (e) { /* ignoré */ } }
+    if (!w) alert('Le navigateur a bloqué l\'ouverture de GBS : autorisez les pop-ups pour ce site (icône à droite de la barre d\'adresse).');
+  }
+
+  // ---------- Recherche sans quitter ElsaPro ----------
+  // La liste des fiches est lue en arrière-plan avec la session GBS du navigateur, puis gardée 30 min.
+  let lignesGBS = null, lignesTs = 0;
+  function requeteGBS(url) {
+    return new Promise((ok, ko) => GM_xmlhttpRequest({
+      method: 'GET', url, timeout: 20000, anonymous: false,
+      onload: r => ok(r), onerror: () => ko('reseau'), ontimeout: () => ko('reseau')
+    }));
+  }
+  async function chargerLignesGBS() {
+    if (lignesGBS && Date.now() - lignesTs < 30 * 60 * 1000) return lignesGBS;
+    if (typeof GM_xmlhttpRequest === 'undefined') throw 'indisponible';
+    const r = await requeteGBS(GBS_URL);
+    const html = r.responseText || '';
+    if (/\/403/.test(r.finalUrl || '') || r.status === 403 || /vous [êe]tes d[ée]connect[ée]/i.test(html)) throw 'deconnecte';
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    let lignes = [...doc.querySelectorAll('table tbody tr')]
+      .map(tr => [...tr.cells].map(td => td.innerHTML))
+      .filter(c => c.length >= 4 && /-/.test(c[0].replace(/<[^>]*>/g, '')));
+    if (!lignes.length) {
+      // tableau rempli par JavaScript : on cherche l'adresse des données dans la page
+      const m = html.match(/["']?(?:ajax|sAjaxSource|url)["']?\s*[:=]\s*["']([^"']*(?:worksheet|fiche)[^"']*)["']/i);
+      if (!m) throw 'format';
+      const rj = await requeteGBS(new URL(m[1], GBS_URL).href);
+      let j; try { j = JSON.parse(rj.responseText); } catch (e) { throw 'format'; }
+      const data = Array.isArray(j) ? j : (j.data || j.aaData || []);
+      lignes = data.map(x => Array.isArray(x) ? x : Object.values(x));
+    }
+    if (!lignes.length) throw 'format';
+    lignesGBS = lignes; lignesTs = Date.now();
+    return lignes;
+  }
+  function messagePanneau(html) {
+    document.getElementById('gbs-auto-panel')?.remove();
+    const d = document.createElement('div');
+    d.id = 'gbs-auto-panel';
+    Object.assign(d.style, {
+      position: 'fixed', top: '20px', right: '20px', width: '420px', zIndex: 2147483647, background: '#fff',
+      border: '3px solid #d0021b', borderRadius: '10px', boxShadow: '0 6px 24px rgba(0,0,0,.35)',
+      font: '14px Arial', padding: '14px'
+    });
+    d.innerHTML = html + '<span id="gbs-auto-close" style="position:absolute;top:8px;right:12px;cursor:pointer;font-size:18px">✕</span>';
+    document.body.appendChild(d);
+    d.querySelector('#gbs-auto-close').onclick = () => d.remove();
+    return d;
+  }
+  async function chercherSurPlace(q, secours) {
+    messagePanneau('<b>Fiches GBS</b> – recherche en cours…');
+    try {
+      const lignes = await chargerLignesGBS();
+      afficher(q, filtrer(lignes, q), q2 => chercherSurPlace(q2, secours));
+    } catch (err) {
+      if (err === 'deconnecte') {
+        const d = messagePanneau(`<b>Fiches GBS – connexion à GBS nécessaire</b>
+          <div style="margin:8px 0">Vous n'êtes pas connecté à GBS dans ce navigateur. Ouvrez <b>GBS</b> depuis le <b>portail GRP</b>
+          (puis « La Garantie »), revenez ici et relancez la recherche avec le bouton DGI.</div>`);
+        const b = document.createElement('button');
+        b.textContent = 'Ouvrir le portail GRP';
+        Object.assign(b.style, { padding: '8px 14px', background: '#d0021b', color: '#fff', border: 'none',
+          borderRadius: '5px', fontWeight: 'bold', cursor: 'pointer' });
+        b.onclick = () => window.open(GRP_URL, '_blank');
+        d.appendChild(b);
+      } else {
+        // liste illisible depuis ElsaPro : on ouvre GBS comme avant
+        document.getElementById('gbs-auto-panel')?.remove();
+        console.info('[DGI] recherche sur place impossible (' + err + '), ouverture de GBS');
+        secours();
+      }
+    }
   }
 
   function boutonElsa() {
@@ -239,7 +321,14 @@
     const tbl = $ && $('table.dataTable');
     if (!tbl || !tbl.length || !$.fn.dataTable.isDataTable(tbl[0])) return false;
     const dt = tbl.DataTable();
-    const lignes = dt.rows().data().toArray();
+    afficher(q, filtrer(dt.rows().data().toArray(), q), q2 => chercherGBS(q2));
+    // filtre aussi le tableau du site sur marque + code
+    dt.search(q.code ? `${q.marques[0]}-${q.code}-` : `${q.marques[0]}-`).draw();
+    return true;
+  }
+
+  // Garde les fiches applicables au véhicule. Une ligne = [nom, ?, libellé, lien, ?, ?, MAJ] (HTML des cellules)
+  function filtrer(lignes, q) {
     const res = [];
     lignes.forEach(r => {
       const nom = String(r[0]).replace(/<[^>]*>/g, '').trim();
@@ -254,27 +343,25 @@
       }
       if (!ok(f.modele, q.modele) || !ok(f.moteur, q.moteur) || !ok(f.boite, q.boite)) return;
       const lienBrut = String(r[3] || '');
-      const lien = (lienBrut.match(/href="([^"]+)"/) || [])[1] || lienBrut.replace(/<[^>]*>/g, '').trim()
+      let lien = (lienBrut.match(/href="([^"]+)"/) || [])[1] || lienBrut.replace(/<[^>]*>/g, '').trim()
         || `${GBS_URL}/${nom}`;
+      try { lien = new URL(lien.replace(/&amp;/g, '&'), 'https://www.gbs-garantie.fr/').href; } catch (e) { /* garder tel quel */ }
       // score : plus la fiche est précise, plus elle remonte
       const score = (f.modele ? 4 : 0) + (f.moteur ? 2 : 0) + (f.boite ? 1 : 0);
       res.push({ nom, f, lien: lien.replace(/^http:/, 'https:'), libelle: libelleFiche,
         maj: String(r[6] || '').replace(/<[^>]*>/g, ''), score });
     });
     res.sort((a, b) => a.f.dommage.localeCompare(b.f.dommage) || b.score - a.score || a.nom.localeCompare(b.nom));
-    afficher(q, res);
-    // filtre aussi le tableau du site sur marque + code
-    dt.search(q.code ? `${q.marques[0]}-${q.code}-` : `${q.marques[0]}-`).draw();
-    return true;
+    return res;
   }
 
-  function afficher(q, res) {
+  function afficher(q, res, relance) {
     document.getElementById('gbs-auto-panel')?.remove();
     const d = document.createElement('div');
     d.id = 'gbs-auto-panel';
     Object.assign(d.style, {
       position: 'fixed', top: '20px', right: '20px', width: '560px', maxHeight: '80vh', overflow: 'auto',
-      zIndex: 99999, background: '#fff', border: '3px solid #f39200', borderRadius: '10px',
+      zIndex: 2147483646, background: '#fff', border: '3px solid #f39200', borderRadius: '10px',
       boxShadow: '0 6px 24px rgba(0,0,0,.35)', font: '13px Arial', padding: '14px'
     });
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -320,8 +407,10 @@
       // met l'adresse à jour sans recharger la page (replaceState ne déclenche pas hashchange)
       const p = new URLSearchParams({ m: q2.marques.join(','), mo: q2.modele, e: q2.moteur, b: q2.boite, l: q2.libelle });
       if (estCode) p.set('c', q2.code); else p.set('t', q2.texte);
-      history.replaceState(null, '', `${location.pathname}#gbs=${encodeURIComponent(p.toString())}`);
-      chercherGBS(q2);
+      if (location.host.includes('gbs-garantie.fr')) {
+        history.replaceState(null, '', `${location.pathname}#gbs=${encodeURIComponent(p.toString())}`);
+      }
+      relance(q2);
       document.getElementById('gbs-auto-new')?.focus();
     };
     d.querySelector('#gbs-auto-new-go').onclick = relancer;
