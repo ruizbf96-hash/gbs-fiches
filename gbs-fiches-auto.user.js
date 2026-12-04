@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fiches GBS auto (ElsaPro -> GBS)
 // @namespace    gea-garantie
-// @version      3.2
+// @version      3.3
 // @description  Lit le véhicule dans ElsaPro (VIN, moteur, boîte), demande le code dommage ou un libellé et affiche les fiches pédagogiques GBS applicables.
 // @match        https://grp.volkswagenag.com/elsapro/*
 // @match        https://www.gbs-garantie.fr/*
@@ -513,6 +513,12 @@
   }
   // Suit un lien dans le même onglet (un clic simulé vers un nouvel onglet serait bloqué par le navigateur)
   function suivre(el) {
+    // composant : le vrai bouton est à l'intérieur (shadow DOM)
+    for (let k = 0; k < 3 && el.shadowRoot; k++) {
+      const dedans = el.shadowRoot.querySelector('button, a[href], [role="button"], [role="link"], input[type="button"]');
+      if (!dedans) break;
+      el = dedans;
+    }
     const a = el.closest ? el.closest('a') : null;
     const brut = (a && a.getAttribute('href')) || '';
     const href = (a && a.href) || '';
@@ -560,10 +566,25 @@
     }
     return cible;
   }
+  // Bouton « Open » de la page Portail GBS : bouton classique ou composant du portail
+  function trouverOpen() {
+    const re = /^\s*(Open|Ouvrir)\s*$/i;
+    const tous = tousElements();
+    const classique = tous.find(e => e.matches('a, button, [role="button"], input[type="button"], input[type="submit"]')
+      && (re.test(e.textContent || '') || re.test(e.value || '') || re.test(e.getAttribute('aria-label') || '')));
+    if (classique) return classique;
+    // élément « feuille » dont le texte est « Open » (le clic remonte ensuite jusqu'au composant)
+    const feuille = tous.find(e => re.test(e.textContent || '') && ![...e.children].some(c => re.test(c.textContent || '')));
+    if (feuille) return feuille;
+    // texte « Open » placé dans un composant (slot) : on prend le composant lui-même
+    return tous.find(e => e.shadowRoot && re.test(e.textContent || '')) || null;
+  }
+
   // Extrait du portail autour de « GBS », pour diagnostic
   function diagnosticGBS() {
-    const morceaux = tousElements().filter(e => /GBS/i.test(e.getAttribute('href') || '') || (/GBS/.test(e.textContent || '') && e.children.length < 4))
-      .slice(0, 6).map(e => e.outerHTML.slice(0, 500));
+    const morceaux = tousElements().filter(e => /GBS/i.test(e.getAttribute('href') || '')
+        || (/GBS|^\s*Open\s*$/.test(e.textContent || '') && e.children.length < 4))
+      .slice(0, 10).map(e => e.outerHTML.slice(0, 500));
     return 'DGI ' + VERSION + ' – ' + location.href + '\n' + (morceaux.join('\n---\n') || 'aucun élément contenant GBS');
   }
   function bandeauAuto(id, html) {
@@ -720,8 +741,7 @@
         || /Portail GBS/i.test((document.querySelector('h1, h2, h3') || {}).textContent || '');
       if (surPageGBS) {
         // bouton « Open » (ou « Ouvrir ») de la page Portail GBS
-        const open = tousElements().find(e => e.matches('a, button, [role="button"]')
-          && /^\s*(Open|Ouvrir)\s*$/i.test(e.textContent || ''));
+        const open = trouverOpen();
         if (open) {
           open.style.outline = '4px solid #d0021b'; open.style.outlineOffset = '3px';
           if (etapeAuto('gbsAutoOpen')) {
