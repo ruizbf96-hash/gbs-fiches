@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fiches GBS auto (ElsaPro -> GBS)
 // @namespace    gea-garantie
-// @version      3.0
+// @version      3.1
 // @description  Lit le véhicule dans ElsaPro (VIN, moteur, boîte), demande le code dommage ou un libellé et affiche les fiches pédagogiques GBS applicables.
 // @match        https://grp.volkswagenag.com/elsapro/*
 // @match        https://www.gbs-garantie.fr/*
@@ -256,6 +256,7 @@
     });
     b.onclick = () => ouvrirSaisie(v);
     document.body.appendChild(b);
+    confirmerMaj();
     verifierMaj();
   }
 
@@ -285,6 +286,60 @@
       }
     });
   }
+  // Après « Mettre à jour » : la nouvelle version ne s'applique qu'après un rafraîchissement de la page
+  function popupF5(auto) {
+    document.getElementById('gbs-auto-f5')?.remove();
+    const d = document.createElement('div');
+    d.id = 'gbs-auto-f5';
+    Object.assign(d.style, {
+      position: 'fixed', bottom: '70px', right: '20px', width: '300px', zIndex: 2147483647, background: '#fff',
+      border: '3px solid #d0021b', borderRadius: '10px', padding: '12px', font: '13px Arial',
+      boxShadow: '0 6px 24px rgba(0,0,0,.35)'
+    });
+    d.innerHTML = auto
+      ? `<div style="font-weight:bold;font-size:14px;margin-bottom:4px">Mise à jour</div>
+        <div style="margin-bottom:10px">La page se rafraîchit dans <b id="gbs-auto-f5-n">5</b> s pour activer la nouvelle version.</div>`
+      : `<div style="font-weight:bold;font-size:14px;margin-bottom:4px">Dernière étape</div>
+        <div style="margin-bottom:10px">Cliquez sur <b>« Mettre à jour »</b> dans l'onglet Tampermonkey, puis revenez ici :
+        la page se rafraîchira toute seule.</div>`;
+    let compte = null;
+    if (auto) {
+      let n = 5;
+      compte = setInterval(() => {
+        n--;
+        const el = document.getElementById('gbs-auto-f5-n');
+        if (el) el.textContent = n;
+        if (n <= 0) { clearInterval(compte); location.reload(); }
+      }, 1000);
+    }
+    const b = document.createElement('button');
+    b.textContent = auto ? 'Maintenant' : 'Rafraîchir la page (F5)';
+    Object.assign(b.style, { padding: '7px 12px', background: '#d0021b', color: '#fff', border: 'none',
+      borderRadius: '5px', fontWeight: 'bold', cursor: 'pointer', marginRight: '6px' });
+    b.onclick = () => location.reload();
+    const x = document.createElement('button');
+    x.textContent = auto ? 'Annuler' : 'Fermer';
+    Object.assign(x.style, { padding: '7px 12px', background: '#fff', border: '1px solid #aaa', borderRadius: '5px', cursor: 'pointer' });
+    x.onclick = () => { if (compte) clearInterval(compte); d.remove(); };
+    d.append(b, x);
+    document.body.appendChild(d);
+  }
+  // Une fois la page rafraîchie avec la nouvelle version : confirmation
+  function confirmerMaj() {
+    const avant = GM_getValue('gbsVersionVue', '');
+    GM_setValue('gbsVersionVue', VERSION);
+    if (!avant || !plusRecente(VERSION, avant)) return;
+    const d = document.createElement('div');
+    Object.assign(d.style, {
+      position: 'fixed', bottom: '70px', right: '20px', zIndex: 2147483647, background: '#eef8ee',
+      border: '3px solid #2e8b3a', borderRadius: '10px', padding: '10px 14px', font: 'bold 13px Arial',
+      boxShadow: '0 6px 24px rgba(0,0,0,.25)'
+    });
+    d.textContent = `✓ DGI mis à jour en version ${VERSION}`;
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 6000);
+  }
+
   function signalerMaj(enLigne) {
     if (!plusRecente(enLigne, VERSION)) return;
     const b = document.getElementById('gbs-auto-btn');
@@ -310,7 +365,14 @@
     ok.textContent = 'Mettre à jour';
     Object.assign(ok.style, { padding: '7px 12px', background: '#d0021b', color: '#fff', border: 'none',
       borderRadius: '5px', fontWeight: 'bold', cursor: 'pointer', marginRight: '6px' });
-    ok.onclick = () => { window.open(SCRIPT_URL, '_blank'); d.remove(); };
+    ok.onclick = () => {
+      window.open(SCRIPT_URL, '_blank');
+      d.remove();
+      popupF5();
+      // au retour sur l'onglet ElsaPro (après l'installation dans Tampermonkey) : rafraîchissement automatique
+      const retour = () => { if (document.visibilityState === 'visible') { popupF5(true); document.removeEventListener('visibilitychange', retour); } };
+      document.addEventListener('visibilitychange', retour);
+    };
     const tard = document.createElement('button');
     tard.textContent = 'Plus tard';
     Object.assign(tard.style, { padding: '7px 12px', background: '#fff', border: '1px solid #aaa',
