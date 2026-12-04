@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fiches GBS auto (ElsaPro -> GBS)
 // @namespace    gea-garantie
-// @version      3.6
+// @version      3.7
 // @description  Lit le véhicule dans ElsaPro (VIN, moteur, boîte), demande le code dommage ou un libellé et affiche les fiches pédagogiques GBS applicables.
 // @match        https://grp.volkswagenag.com/elsapro/*
 // @match        https://www.gbs-garantie.fr/*
@@ -588,6 +588,36 @@
     return tous.find(e => e.shadowRoot && re.test(e.textContent || '')) || null;
   }
 
+  // Portail GRP : éléments dont le texte est exactement « Portail GBS »
+  function textesPortailGBS() {
+    const re = /^\s*Portail\s+GBS\s*$/i;
+    return tousElements().filter(e => re.test(e.textContent || '') && ![...e.children].some(c => re.test(c.textContent || '')));
+  }
+  // Vrai si la page affichée est bien « Portail GBS » (le titre, pas l'entrée du menu de gauche)
+  function titrePortailGBS(open) {
+    const ro = open && open.getBoundingClientRect();
+    return textesPortailGBS().some(e => {
+      if (/^H[1-6]$/.test(e.tagName)) return true;
+      const r = e.getBoundingClientRect();
+      if (!r.width) return false;
+      if (parseFloat(getComputedStyle(e).fontSize) >= 19) return true;
+      // titre situé au-dessus du bouton « Open », dans la même colonne
+      return ro && r.bottom <= ro.top && r.left >= ro.left - 200 && ro.top - r.bottom < 250;
+    });
+  }
+  // Entrée « Portail GBS » du menu de gauche, cliquable
+  function menuPortailGBS() {
+    for (const cible of textesPortailGBS()) {
+      let n = cible;
+      for (let k = 0; k < 6 && n; k++) {
+        if (n.matches && n.matches('a, button, li, [role="button"], [role="link"], [role="menuitem"], [role="option"], [onclick], [tabindex]')) return n;
+        n = n.parentElement || (n.getRootNode && n.getRootNode().host) || null;
+      }
+      return cible;
+    }
+    return null;
+  }
+
   // Extrait du portail autour de « GBS », pour diagnostic
   function diagnosticGBS() {
     const morceaux = tousElements().filter(e => /GBS/i.test(e.getAttribute('href') || '')
@@ -788,15 +818,22 @@
     if (!attenteConnexion()) return;
     bandeauAuto('gbs-auto-grp', '<b>Fiches GBS :</b> ouverture automatique de GBS…');
     const texteBandeau = h => { const d = document.getElementById('gbs-auto-grp'); if (d) d.innerHTML = h; };
-    let n = 0;
+    let n = 0, stable = 0, menuClique = 0;
     const t = setInterval(() => {
       n++;
-      const surPageGBS = /\/application\/838\b/.test(location.pathname)
-        || /Portail GBS/i.test((document.querySelector('h1, h2, h3') || {}).textContent || '');
-      if (surPageGBS) {
-        // bouton « Open » (ou « Ouvrir ») de la page Portail GBS
-        const open = trouverOpen();
-        if (open) {
+      const open = trouverOpen();
+      // on ne se fie pas à l'adresse : le portail affiche parfois une autre application
+      // (la première de la liste) avant « Portail GBS ». On exige le titre « Portail GBS ».
+      const surPageGBS = !!open && titrePortailGBS(open);
+      stable = surPageGBS ? stable + 1 : 0;
+      if (!surPageGBS && open && n >= 3 && n - menuClique >= 4 && menuClique < 30) {
+        // une autre application est affichée : on clique sur « Portail GBS » dans le menu de gauche
+        const m = menuPortailGBS();
+        if (m) { menuClique = n; m.scrollIntoView({ block: 'center' }); suivre(m); }
+      }
+      if (stable >= 2) {
+        // bouton « Open » (ou « Ouvrir ») de la page Portail GBS, page stable depuis 1 s
+        {
           open.style.outline = '4px solid #d0021b'; open.style.outlineOffset = '3px';
           if (etapeAuto('gbsAutoOpen')) {
             texteBandeau('<b>Fiches GBS :</b> ouverture de GBS…');
@@ -808,7 +845,7 @@
           }
           clearInterval(t);
         }
-      } else if (n === 2 && etapeAuto('gbsAutoGbs')) {
+      } else if (!open && n === 2 && etapeAuto('gbsAutoGbs')) {
         // autre page du portail (accueil…) : on va directement sur « Portail GBS »
         location.href = GRP_GBS_URL;
       }
