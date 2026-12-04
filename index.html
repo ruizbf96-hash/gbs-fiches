@@ -175,6 +175,12 @@
   document.getElementById('recommencer').onclick = e => { e.preventDefault(); etat.nav = ''; etat.i = 0; sauver(); afficher(); };
   afficher();
 
+
+  // liens d'installation : adresse unique pour ne pas recevoir une ancienne copie en cache
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href$="gbs-fiches-auto.user.js"]');
+    if (a) a.href = 'gbs-fiches-auto.user.js?v=' + Date.now();
+  }, true);
   // Version réellement en ligne (lue dans le script)
   fetch('gbs-fiches-auto.user.js', { cache: 'no-store' }).then(r => r.text()).then(t => {
     const v = t.match(/@version\s+(\S+)/); if (v) document.getElementById('version').textContent = v[1];

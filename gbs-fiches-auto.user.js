@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fiches GBS auto (ElsaPro -> GBS)
 // @namespace    gea-garantie
-// @version      3.5
+// @version      3.6
 // @description  Lit le véhicule dans ElsaPro (VIN, moteur, boîte), demande le code dommage ou un libellé et affiche les fiches pédagogiques GBS applicables.
 // @match        https://grp.volkswagenag.com/elsapro/*
 // @match        https://www.gbs-garantie.fr/*
@@ -369,7 +369,8 @@
     Object.assign(ok.style, { padding: '7px 12px', background: '#d0021b', color: '#fff', border: 'none',
       borderRadius: '5px', fontWeight: 'bold', cursor: 'pointer', marginRight: '6px' });
     ok.onclick = () => {
-      window.open(SCRIPT_URL, '_blank');
+      // « ?v=… » : évite de recevoir une ancienne copie du script gardée en cache
+      window.open(`${SCRIPT_URL}?v=${encodeURIComponent(enLigne)}-${Date.now()}`, '_blank');
       d.remove();
       popupF5();
       // au retour sur l'onglet ElsaPro (après l'installation dans Tampermonkey) : rafraîchissement automatique
