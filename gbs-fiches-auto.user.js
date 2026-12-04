@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fiches GBS auto (ElsaPro -> GBS)
 // @namespace    gea-garantie
-// @version      3.4
+// @version      3.5
 // @description  Lit le véhicule dans ElsaPro (VIN, moteur, boîte), demande le code dommage ou un libellé et affiche les fiches pédagogiques GBS applicables.
 // @match        https://grp.volkswagenag.com/elsapro/*
 // @match        https://www.gbs-garantie.fr/*
@@ -463,7 +463,7 @@
       ${res.length ? '' : '<div style="padding:10px;background:#fff3e0">Aucune fiche applicable trouvée.</div>'}
       ${res.map(x => `
         <div style="border-top:1px solid #eee;padding:8px 0">
-          <a href="${esc(x.lien)}" target="_blank" style="font-weight:bold;color:#0a4b9c">${esc(x.nom)}</a>
+          <a href="${esc(x.lien)}" target="_blank" data-fiche="1" style="font-weight:bold;color:#0a4b9c">${esc(x.nom)}</a>
           <div style="color:#333"><b>${esc(x.f.dommage)}</b> – ${esc(x.libelle)}</div>
           <div style="color:#777;font-size:12px">À vérifier : ${esc(restr(x.f))} · MAJ ${esc(x.maj)}</div>
         </div>`).join('')}
@@ -478,6 +478,12 @@
       </div>`;
     document.body.appendChild(d);
     d.querySelector('#gbs-auto-close').onclick = () => d.remove();
+    // Ouverture d'une fiche depuis ElsaPro : si GBS n'est pas connecté, la connexion automatique se fera puis le PDF s'ouvrira
+    if (!location.host.includes('gbs-garantie.fr')) {
+      d.querySelectorAll('a[data-fiche]').forEach(a => a.addEventListener('click', () => {
+        GM_setValue('gbsPdf', { url: a.href, ts: Date.now() });
+      }));
+    }
     // Nouvelle recherche sur place, sans ouvrir de fenêtre
     const champ = d.querySelector('#gbs-auto-new');
     const relancer = () => {
@@ -506,9 +512,9 @@
 
   // Étape automatique de connexion : au plus une fois toutes les 2 minutes (évite les boucles)
   function etapeAuto(cle) {
-    const r = GM_getValue('gbsRequete', null);
+    const r = requeteEnAttente() ? GM_getValue('gbsRequete', null) : pdfEnAttente();
     const id = r ? r.ts : 0;
-    if (GM_getValue(cle, -1) === id) return false; // déjà tenté pour cette recherche
+    if (GM_getValue(cle, -1) === id) return false; // déjà tenté pour cette recherche / ce PDF
     GM_setValue(cle, id);
     return true;
   }
@@ -600,6 +606,23 @@
     d.innerHTML = html;
     document.body.appendChild(d);
   }
+
+  // PDF demandé depuis ElsaPro, à ouvrir une fois connecté à GBS (15 min)
+  function ouvrirPdfEnAttente() {
+    const f = GM_getValue('gbsPdf', null);
+    // seulement si GBS l'a refusé (page « déconnecté ») : sinon le PDF s'est déjà ouvert normalement
+    if (!f || !f.refuse || Date.now() - f.ts > 15 * 60 * 1000) return false;
+    ['gbsPdf', 'gbsRequete', 'gbsAutoGrp', 'gbsAutoGbs', 'gbsAutoOpen', 'gbsAutoGar'].forEach(k => GM_deleteValue(k));
+    location.href = f.url;
+    return true;
+  }
+
+  function pdfEnAttente() {
+    const f = GM_getValue('gbsPdf', null);
+    return f && Date.now() - f.ts < 15 * 60 * 1000 ? f : null;
+  }
+  // Une connexion automatique est utile s'il y a une recherche ou un PDF en attente
+  function attenteConnexion() { return requeteEnAttente() || pdfEnAttente(); }
 
   function requeteEnAttente() {
     const r = GM_getValue('gbsRequete', null);
@@ -695,11 +718,13 @@
     indicateur();
     // Après la connexion GRP, GBS peut revenir sur une autre page : on propose d'aller aux fiches (sans forcer)
     if (!/^\/worksheets\/?$/.test(location.pathname)) {
-      if (/\.pdf$/i.test(location.pathname) || !requeteEnAttente()) return;
+      if (/\.pdf$/i.test(location.pathname) || !attenteConnexion()) return;
       // Pas connecté à GBS (page 403 « Vous êtes déconnecté ») : surtout ne pas renvoyer vers les fiches,
       // sinon GBS renvoie ici et la page tourne en boucle. On aide à se connecter via GRP.
       const texte = (document.body && document.body.innerText) || '';
       if (/^\/403/.test(location.pathname) || /d[ée]connect[ée]|pas connect[ée]/i.test(texte)) {
+        const pdf = GM_getValue('gbsPdf', null);
+        if (pdf && !pdf.refuse) GM_setValue('gbsPdf', Object.assign(pdf, { refuse: true }));
         // Pas connecté : seule une ouverture de GBS depuis le portail GRP connecte.
         // On y va tout seul (une fois / 2 min) ; GRP -> GBS -> La Garantie -> fiches se font ensuite automatiquement.
         if (etapeAuto('gbsAutoGrp')) {
@@ -712,6 +737,8 @@
       }
       // Page d'accueil après connexion (gbs-garantie.fr/home) : on va directement aux fiches
       // anti-boucle : au plus une fois toutes les 30 s, sinon simple bouton
+      if (/^\/home\/?$/.test(location.pathname) && ouvrirPdfEnAttente()) return;
+      if (!requeteEnAttente()) return;
       if (/^\/home\/?$/.test(location.pathname) && Date.now() - GM_getValue('gbsHome', 0) > 30 * 1000) {
         GM_setValue('gbsHome', Date.now());
         location.href = GBS_URL;
@@ -721,6 +748,7 @@
       bandeauReprendre();
       return;
     }
+    if (ouvrirPdfEnAttente()) return;
     const lancer = () => {
       const q = lireRequete();
       if (!q || (!q.code && !q.mots.length)) return;
@@ -756,7 +784,7 @@
     // Portail GRP : si une recherche DGI attend, on va sur « Portail GBS » et on clique sur « Open ».
     // Le portail change de page sans se recharger : on surveille la page en continu (40 s max).
     indicateur();
-    if (!requeteEnAttente()) return;
+    if (!attenteConnexion()) return;
     bandeauAuto('gbs-auto-grp', '<b>Fiches GBS :</b> ouverture automatique de GBS…');
     const texteBandeau = h => { const d = document.getElementById('gbs-auto-grp'); if (d) d.innerHTML = h; };
     let n = 0;
@@ -798,7 +826,7 @@
   } else if (location.host.includes('outils-gbs.fr')) {
     // Page d'entrée GBS : si une recherche attend, on ouvre « La Garantie » tout seul
     indicateur();
-    if (!requeteEnAttente()) return;
+    if (!attenteConnexion()) return;
     bandeauAuto('gbs-auto-prehome', '<b>Fiches GBS :</b> ouverture automatique de « La Garantie »…');
     let n = 0;
     const t = setInterval(() => {
