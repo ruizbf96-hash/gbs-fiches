@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fiches GBS auto (ElsaPro -> GBS)
 // @namespace    gea-garantie
-// @version      3.3
+// @version      3.4
 // @description  Lit le véhicule dans ElsaPro (VIN, moteur, boîte), demande le code dommage ou un libellé et affiche les fiches pédagogiques GBS applicables.
 // @match        https://grp.volkswagenag.com/elsapro/*
 // @match        https://www.gbs-garantie.fr/*
@@ -148,6 +148,7 @@
   function ouvrirGBS(p) {
     // gardé de côté au cas où GBS passe d'abord par la connexion GRP (l'adresse est alors perdue)
     GM_setValue('gbsRequete', { params: p.toString(), ts: Date.now() });
+    console.info('[DGI] recherche mise en attente, ouverture de GBS');
     // onglet nommé : les recherches suivantes réutilisent l'onglet GBS déjà ouvert
     const w = window.open(`${GBS_URL}#gbs=${encodeURIComponent(p.toString())}`, 'gbsFiches');
     if (w) { try { w.focus(); } catch (e) { /* ignoré */ } }
@@ -602,7 +603,29 @@
 
   function requeteEnAttente() {
     const r = GM_getValue('gbsRequete', null);
-    return r && Date.now() - r.ts < 10 * 60 * 1000 ? r.params : null; // valable 10 min
+    return r && Date.now() - r.ts < 15 * 60 * 1000 ? r.params : null; // valable 15 min
+  }
+
+  // Indicateur de diagnostic (bas à gauche) : ce que le script voit sur cette page
+  function indicateur() {
+    try {
+      const r = GM_getValue('gbsRequete', null);
+      const age = r ? Math.round((Date.now() - r.ts) / 1000) : null;
+      const fait = ['gbsAutoGrp', 'gbsAutoGbs', 'gbsAutoOpen', 'gbsAutoGar']
+        .filter(k => r && GM_getValue(k, -1) === r.ts).map(k => k.replace('gbsAuto', '')).join(',') || '-';
+      const txt = `DGI v${VERSION} · recherche en attente : ${r ? (age < 900 ? 'oui (' + age + ' s)' : 'expirée (' + age + ' s)') : 'non'} · étapes faites : ${fait} · ${location.pathname}`;
+      console.info('[DGI]', txt);
+      if (document.getElementById('gbs-auto-diag')) return;
+      const d = document.createElement('div');
+      d.id = 'gbs-auto-diag';
+      Object.assign(d.style, {
+        position: 'fixed', bottom: '6px', left: '6px', zIndex: 2147483647, background: 'rgba(60,60,60,.85)',
+        color: '#fff', font: '11px Arial', padding: '3px 8px', borderRadius: '4px', pointerEvents: 'none'
+      });
+      d.textContent = txt;
+      document.body.appendChild(d);
+      setTimeout(() => d.remove(), 30000);
+    } catch (e) { console.warn('[DGI] indicateur', e); }
   }
 
   function lireRequete() {
@@ -669,6 +692,7 @@
 
   // ---------- Démarrage ----------
   if (location.host.includes('gbs-garantie.fr')) {
+    indicateur();
     // Après la connexion GRP, GBS peut revenir sur une autre page : on propose d'aller aux fiches (sans forcer)
     if (!/^\/worksheets\/?$/.test(location.pathname)) {
       if (/\.pdf$/i.test(location.pathname) || !requeteEnAttente()) return;
@@ -731,6 +755,7 @@
   } else if (location.host === 'grp.global.volkswagenag.com') {
     // Portail GRP : si une recherche DGI attend, on va sur « Portail GBS » et on clique sur « Open ».
     // Le portail change de page sans se recharger : on surveille la page en continu (40 s max).
+    indicateur();
     if (!requeteEnAttente()) return;
     bandeauAuto('gbs-auto-grp', '<b>Fiches GBS :</b> ouverture automatique de GBS…');
     const texteBandeau = h => { const d = document.getElementById('gbs-auto-grp'); if (d) d.innerHTML = h; };
@@ -772,6 +797,7 @@
     }, 1000);
   } else if (location.host.includes('outils-gbs.fr')) {
     // Page d'entrée GBS : si une recherche attend, on ouvre « La Garantie » tout seul
+    indicateur();
     if (!requeteEnAttente()) return;
     bandeauAuto('gbs-auto-prehome', '<b>Fiches GBS :</b> ouverture automatique de « La Garantie »…');
     let n = 0;
