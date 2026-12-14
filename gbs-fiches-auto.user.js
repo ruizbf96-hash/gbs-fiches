@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fiches GBS auto (ElsaPro -> GBS)
 // @namespace    gea-garantie
-// @version      3.7
+// @version      3.8
 // @description  Lit le véhicule dans ElsaPro (VIN, moteur, boîte), demande le code dommage ou un libellé et affiche les fiches pédagogiques GBS applicables.
 // @match        https://grp.volkswagenag.com/elsapro/*
 // @match        https://www.gbs-garantie.fr/*
@@ -54,10 +54,17 @@
   function lireVehiculeDoc(doc) {
     const txt = doc.body ? doc.body.innerText : '';
     const m = txt.match(/\(\s*\d+\s*,\s*([A-HJ-NPR-Z0-9]{17})\s*,([^)]*)\)/);
-    let vin = '', champs = [], moteur = '', boite = '';
+    let vin = '', champs = [], moteur = '', boite = '', typeCode = '', libelle = '';
     if (m) {
       vin = m[1];
       champs = m[2].split(',').map(s => s.trim());
+      // le libellé peut contenir des virgules (« Golf 1,0 Life ») : il va jusqu'à l'année,
+      // et le code type (ex. CD13CM) suit l'année
+      const iAn = champs.findIndex(c => /^(19|20)\d{2}$/.test(c));
+      if (iAn > 0) {
+        libelle = champs.slice(0, iAn).join(',');
+        if (/^[A-Z0-9]{4,7}$/.test(champs[iAn + 1] || '') && /\d/.test(champs[iAn + 1])) typeCode = champs[iAn + 1];
+      }
       // moteur = 4 lettres, boîte = 3 lettres/chiffres, juste après
       for (let i = 0; i < champs.length; i++) {
         if (/^[A-Z]{4}$/.test(champs[i])) {
@@ -71,6 +78,7 @@
       vin = (champApres(/^N°\s*ch[aâ]ssis\s*:?$/i, doc).match(/[A-HJ-NPR-Z0-9]{17}/) || [''])[0];
       if (!vin) return null;
       champs = [champApres(/^Mod[eè]le\s*:?$/i, doc)];
+      typeCode = (champApres(/^(Code\s*(type|mod[eè]le)|Type)\s*:?$/i, doc).match(/^[A-Z0-9]{4,7}\b/) || [''])[0];
       moteur = champApres(/^LRM\s*:?$/i, doc);
       boite = champApres(/^LBV\s*:?$/i, doc);
     }
@@ -81,7 +89,9 @@
     else if (['WAU', 'WUA', 'TRU', 'WA1'].includes(wmi)) marques = ['AUDI'];
     else if (['WV1', 'WV2'].includes(wmi)) marques = ['VU', 'VW'];
     else marques = ['VW'];
-    return { vin, marques, modele: vin.slice(6, 8), moteur, boite, libelle: champs[0] || '' };
+    // modele = code type (CD13CM) s'il est connu, modeleVin = caractères 7-8 du VIN (CD)
+    return { vin, marques, modele: typeCode || vin.slice(6, 8), modeleVin: vin.slice(6, 8), moteur, boite,
+      libelle: libelle || champs[0] || '' };
   }
 
   // Parcourt la page et tous ses cadres (même domaine)
@@ -127,14 +137,14 @@
       if (!saisie) return;
       const estCode = /^[A-Za-z0-9]{4}$/.test(saisie) && /\d/.test(saisie);
       const p = new URLSearchParams({
-        m: veh.marques.join(','), mo: veh.modele, e: veh.moteur, b: veh.boite, l: veh.libelle
+        m: veh.marques.join(','), mo: veh.modele, mv: veh.modeleVin, e: veh.moteur, b: veh.boite, l: veh.libelle
       });
       if (estCode) p.set('c', saisie.toUpperCase()); else p.set('t', saisie);
       box.remove();
       const q = {
         marques: veh.marques, code: estCode ? saisie.toUpperCase() : '', texte: estCode ? '' : saisie,
         mots: estCode ? [] : norm(saisie).split(/\s+/).filter(Boolean),
-        modele: veh.modele, moteur: veh.moteur, boite: veh.boite, libelle: veh.libelle
+        modele: veh.modele, modeleVin: veh.modeleVin, moteur: veh.moteur, boite: veh.boite, libelle: veh.libelle
       };
       chercherSurPlace(q, () => ouvrirGBS(p));
     };
@@ -399,6 +409,15 @@
   const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[´'’.]/g, ' ').toLowerCase();
   const ok = (champFiche, valeur) => !champFiche || !valeur || champFiche.toUpperCase() === valeur.toUpperCase();
+  // Modèle de la fiche (CD, CD1, CD13…) comparé au code type du véhicule (CD13CM) par le début
+  function okModele(champFiche, q) {
+    const f = String(champFiche || '').toUpperCase();
+    const t = String(q.modele || '').toUpperCase(), v = String(q.modeleVin || '').toUpperCase();
+    if (!f || (!t && !v)) return true;
+    if (t && t.startsWith(f)) return true;
+    if (v && (f === v || (t.length <= 2 && f.startsWith(v)))) return true;
+    return false;
+  }
 
   function chercherGBS(q) {
     const $ = PAGE.jQuery;
@@ -427,7 +446,7 @@
         const lib = norm(libelleFiche);
         if (!q.mots.every(w => lib.includes(w))) return;
       }
-      if (!ok(f.modele, q.modele) || !ok(f.moteur, q.moteur) || !ok(f.boite, q.boite)) return;
+      if (!okModele(f.modele, q) || !ok(f.moteur, q.moteur) || !ok(f.boite, q.boite)) return;
       const lienBrut = String(r[3] || '');
       let lien = (lienBrut.match(/href="([^"]+)"/) || [])[1] || lienBrut.replace(/<[^>]*>/g, '').trim()
         || `${GBS_URL}/${nom}`;
@@ -497,7 +516,7 @@
         mots: estCode ? [] : norm(saisie).split(/\s+/).filter(Boolean)
       });
       // met l'adresse à jour sans recharger la page (replaceState ne déclenche pas hashchange)
-      const p = new URLSearchParams({ m: q2.marques.join(','), mo: q2.modele, e: q2.moteur, b: q2.boite, l: q2.libelle });
+      const p = new URLSearchParams({ m: q2.marques.join(','), mo: q2.modele, mv: q2.modeleVin || '', e: q2.moteur, b: q2.boite, l: q2.libelle });
       if (estCode) p.set('c', q2.code); else p.set('t', q2.texte);
       if (location.host.includes('gbs-garantie.fr')) {
         history.replaceState(null, '', `${location.pathname}#gbs=${encodeURIComponent(p.toString())}`);
@@ -691,7 +710,7 @@
     return {
       marques: (p.get('m') || 'VW').split(','), code: (p.get('c') || '').toUpperCase(),
       texte: p.get('t') || '', mots: norm(p.get('t') || '').split(/\s+/).filter(Boolean),
-      modele: p.get('mo') || '', moteur: p.get('e') || '', boite: p.get('b') || '', libelle: p.get('l') || ''
+      modele: p.get('mo') || '', modeleVin: p.get('mv') || '', moteur: p.get('e') || '', boite: p.get('b') || '', libelle: p.get('l') || ''
     };
   }
 
