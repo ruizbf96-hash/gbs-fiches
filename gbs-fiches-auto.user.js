@@ -1,13 +1,14 @@
 // ==UserScript==
 // @name         Fiches GBS auto (ElsaPro -> GBS)
 // @namespace    gea-garantie
-// @version      3.9
+// @version      3.10
 // @description  Lit le véhicule dans ElsaPro (VIN, moteur, boîte), demande le code dommage ou un libellé et affiche les fiches pédagogiques GBS applicables.
 // @match        https://grp.volkswagenag.com/elsapro/*
 // @match        https://www.gbs-garantie.fr/*
 // @match        http://www.gbs-garantie.fr/*
 // @match        https://www.outils-gbs.fr/*
 // @match        https://grp.global.volkswagenag.com/gui/*
+// @match        https://ruizbf96-hash.github.io/Kulanz_Autho/*
 // @updateURL    https://ruizbf96-hash.github.io/gbs-fiches/gbs-fiches-auto.user.js
 // @downloadURL  https://ruizbf96-hash.github.io/gbs-fiches/gbs-fiches-auto.user.js
 // @grant        GM_setValue
@@ -900,6 +901,25 @@
           '<b>Fiches GBS :</b> cliquez sur <b>« La Garantie »</b> pour continuer.';
       }
     }, 1000);
+  } else if (location.host === 'ruizbf96-hash.github.io') {
+    // Site Team Garantie (Kulanz / CCR) : son bouton « Chercher la fiche DGI » fait exactement
+    // comme le bouton DGI d'ElsaPro (recherche sur place, sinon GBS avec connexion automatique via GRP).
+    // Le site envoie l'évènement « dgi-chercher » avec la recherche (texte JSON) ; il voit le script par data-dgi.
+    document.documentElement.setAttribute('data-dgi', VERSION);
+    document.addEventListener('dgi-chercher', e => {
+      let d = {};
+      try { d = JSON.parse(e.detail || '{}'); } catch (err) { return; }
+      const marques = String(d.m || 'VW').split(',').filter(Boolean);
+      const code = String(d.c || '').toUpperCase(), texte = code ? '' : String(d.t || '');
+      if (!code && !texte) return;
+      const p = new URLSearchParams({ m: marques.join(','), mo: d.mo || '', mv: d.mv || '', e: d.e || '', b: d.b || '', l: d.l || '' });
+      if (code) p.set('c', code); else p.set('t', texte);
+      const q = { marques, code, texte, mots: code ? [] : norm(texte).split(/\s+/).filter(Boolean),
+        modele: d.mo || '', modeleVin: d.mv || '', moteur: d.e || '', boite: d.b || '', libelle: d.l || '' };
+      chercherSurPlace(q, () => ouvrirGBS(p));
+    });
+    confirmerMaj();
+    verifierMaj();
   } else {
     // ElsaPro recharge souvent son contenu : on revérifie régulièrement
     setInterval(boutonElsa, 1500);
