@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fiches GBS auto (ElsaPro -> GBS)
 // @namespace    gea-garantie
-// @version      3.8
+// @version      3.9
 // @description  Lit le véhicule dans ElsaPro (VIN, moteur, boîte), demande le code dommage ou un libellé et affiche les fiches pédagogiques GBS applicables.
 // @match        https://grp.volkswagenag.com/elsapro/*
 // @match        https://www.gbs-garantie.fr/*
@@ -89,8 +89,9 @@
     else if (['WAU', 'WUA', 'TRU', 'WA1'].includes(wmi)) marques = ['AUDI'];
     else if (['WV1', 'WV2'].includes(wmi)) marques = ['VU', 'VW'];
     else marques = ['VW'];
-    // modele = code type (CD13CM) s'il est connu, modeleVin = caractères 7-8 du VIN (CD)
-    return { vin, marques, modele: typeCode || vin.slice(6, 8), modeleVin: vin.slice(6, 8), moteur, boite,
+    // code modèle GBS = 2 premiers caractères du code type (CD13CM → CD, E2…, AX…) ;
+    // à défaut, caractères 7-8 du VIN
+    return { vin, marques, modele: (typeCode || vin.slice(6, 8)).slice(0, 2), modeleVin: vin.slice(6, 8), moteur, boite,
       libelle: libelle || champs[0] || '' };
   }
 
@@ -409,14 +410,11 @@
   const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[´'’.]/g, ' ').toLowerCase();
   const ok = (champFiche, valeur) => !champFiche || !valeur || champFiche.toUpperCase() === valeur.toUpperCase();
-  // Modèle de la fiche (CD, CD1, CD13…) comparé au code type du véhicule (CD13CM) par le début
+  // Modèle de la fiche (CD, E2, AX…) = 2 premiers caractères du code type du véhicule
   function okModele(champFiche, q) {
-    const f = String(champFiche || '').toUpperCase();
-    const t = String(q.modele || '').toUpperCase(), v = String(q.modeleVin || '').toUpperCase();
-    if (!f || (!t && !v)) return true;
-    if (t && t.startsWith(f)) return true;
-    if (v && (f === v || (t.length <= 2 && f.startsWith(v)))) return true;
-    return false;
+    const f = String(champFiche || '').toUpperCase().slice(0, 2);
+    const m = String(q.modele || q.modeleVin || '').toUpperCase().slice(0, 2);
+    return !f || !m || f === m;
   }
 
   function chercherGBS(q) {
