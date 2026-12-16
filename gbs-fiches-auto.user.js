@@ -1,14 +1,15 @@
 // ==UserScript==
 // @name         Fiches GBS auto (ElsaPro -> GBS)
 // @namespace    gea-garantie
-// @version      3.10
-// @description  Lit le véhicule dans ElsaPro (VIN, moteur, boîte), demande le code dommage ou un libellé et affiche les fiches pédagogiques GBS applicables.
+// @version      3.11
+// @description  Fiches pédagogiques GBS (DG IDEAL) applicables au véhicule : bouton DGI dans ElsaPro et bouton « Chercher la DG IDEAL » du site Team Garantie (Kulanz / CCR).
 // @match        https://grp.volkswagenag.com/elsapro/*
 // @match        https://www.gbs-garantie.fr/*
 // @match        http://www.gbs-garantie.fr/*
 // @match        https://www.outils-gbs.fr/*
 // @match        https://grp.global.volkswagenag.com/gui/*
 // @match        https://ruizbf96-hash.github.io/Kulanz_Autho/*
+// @match        https://ruizbf96-hash.github.io/kulanz_autho/*
 // @updateURL    https://ruizbf96-hash.github.io/gbs-fiches/gbs-fiches-auto.user.js
 // @downloadURL  https://ruizbf96-hash.github.io/gbs-fiches/gbs-fiches-auto.user.js
 // @grant        GM_setValue
@@ -375,7 +376,7 @@
     });
     d.innerHTML = `<div style="font-weight:bold;font-size:14px;margin-bottom:4px">Mise à jour DGI disponible</div>
       <div style="margin-bottom:10px">Nouvelle version <b>${enLigne}</b> (vous avez la ${VERSION}).<br>
-      Cliquez sur « Mettre à jour », puis sur <b>« Mettre à jour »</b> dans l'onglet Tampermonkey, et rechargez ElsaPro (F5).</div>`;
+      Cliquez sur « Mettre à jour », puis sur <b>« Mettre à jour »</b> dans l'onglet Tampermonkey : la page se rafraîchira toute seule.</div>`;
     const ok = document.createElement('button');
     ok.textContent = 'Mettre à jour';
     Object.assign(ok.style, { padding: '7px 12px', background: '#d0021b', color: '#fff', border: 'none',
