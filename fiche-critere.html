@@ -94,8 +94,8 @@
         utilisez le raccourci clavier ci-dessous.</div>
       <details>
         <summary>Autre façon d'installer : commande Windows + R</summary>
-        <p>Appuyez sur <span class="touche">⊞ Windows</span>+<span class="touche">R</span>, collez cette commande, puis <span class="touche">Entrée</span> :</p>
-        <pre class="cmd" id="commande">powershell -NoProfile -ExecutionPolicy Bypass -Command "iwr https://ruizbf96-hash.github.io/gbs-fiches/bouton-saga.ps1 -UseBasicParsing -OutFile $env:TEMP\bouton-saga.ps1; &amp; ($env:TEMP+'\bouton-saga.ps1')"</pre>
+        <p>Appuyez sur <span class="touche">⊞ Windows</span>+<span class="touche">R</span> (ou ouvrez une fenêtre <b>PowerShell</b>), collez cette commande, puis <span class="touche">Entrée</span> :</p>
+        <pre class="cmd" id="commande">powershell -NoProfile -ExecutionPolicy Bypass -Command "iwr https://ruizbf96-hash.github.io/gbs-fiches/bouton-saga.ps1 -UseBasicParsing -OutFile ([IO.Path]::GetTempPath()+'bouton-saga.ps1'); &amp; ([IO.Path]::GetTempPath()+'bouton-saga.ps1')"</pre>
         <button class="blanc" id="copier-commande" style="font-size:14px;padding:4px 10px">Copier la commande</button>
       </details>
     </details>
