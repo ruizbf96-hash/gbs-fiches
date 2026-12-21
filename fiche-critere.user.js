@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Fiche critère GBS (code bloquant SAGA)
 // @namespace    gea-garantie
-// @version      1.0
-// @description  Affiche la fiche critère de la Boîte à outils GBS à partir du code bloquant SAGA (ex. 995A_93W5) : page « Fiche critère » (raccourci clavier depuis SAGA), bouton bleu dans ElsaPro et sur GBS.
+// @version      1.1
+// @description  Boîte à outils GBS : fiche critère à partir du code bloquant SAGA (ex. 995A_93W5) et circulaires par n° ou par mot (ex. 391-2021, accord préalable). Page « Fiche critère » (raccourci ou bouton depuis SAGA), bouton bleu dans ElsaPro et sur GBS.
 // @match        https://grp.volkswagenag.com/elsapro/*
 // @match        https://www.gbs-garantie.fr/*
 // @match        http://www.gbs-garantie.fr/*
@@ -88,13 +88,26 @@
   }
   // Code visible dans la page (ou texte sélectionné), pour pré-remplir la saisie
   function codeDansPage(selection) {
-    const s = extraireCode(selection, false);
-    if (s) return s;
+    const sel = propre(selection);
+    if (sel.length >= 2 && sel.length <= 60) return extraireCode(sel, true) || sel;
     for (const d of tousLesDocs(window)) {
       try { const c = extraireCode(d.body ? d.body.innerText : '', true); if (c) return c; } catch (e) { /* cadre illisible */ }
     }
     return '';
   }
+  // Ce que l'on cherche : un code critère SAGA (995A_93W5, ou ligne copiée dans SAGA),
+  // sinon un n° de circulaire ou des mots (391-2021, accord préalable)
+  const lireSaisie = texte => extraireCode(texte, true) || propre(texte).slice(0, 80);
+  const estCodeFC = s => !!extraireCode(s, true);
+  const RUBRIQUES = {
+    fc: { nom: 'Fiches critères', badge: 'Fiche critère', re: /^\s*fiches?\s+crit[eè]res?\s*\(\s*(\d+)\s*\)/i },
+    circ: { nom: 'Circulaires', badge: 'Circulaire', re: /^\s*circulaires?\s*\(\s*(\d+)\s*\)/i }
+  };
+  // rubriques à lire : un code critère -> Fiches critères ; un n° ou des mots -> Circulaires et Fiches critères
+  const rubriquesPour = s => estCodeFC(s) ? ['fc'] : ['circ', 'fc'];
+  const badge = f => f.rubrique && RUBRIQUES[f.rubrique] ? RUBRIQUES[f.rubrique].badge
+    : /^\s*circulaire/i.test(f.nom) ? 'Circulaire' : estCodeFC(f.nom) ? 'Fiche critère' : '';
+  const titreRecherche = s => estCodeFC(s) ? `Fiche critère – ${s}` : `Boîte à outils GBS – « ${s} »`;
 
   // ---------- Liste des fiches de la Boîte à outils ----------
   // Une fiche = lien (ou ligne cliquable) vers /outils/NNN
@@ -166,11 +179,12 @@
     });
     return vus;
   }
-  // Adresse de la rubrique « Fiches critères », si le menu en donne une
+  // Adresses des rubriques « Fiches critères » et « Circulaires », si le menu en donne
   function liensCategorie(doc, base) {
     const urls = new Set();
     doc.querySelectorAll('a, button, li, div, span').forEach(el => {
-      if (el.children.length > 3 || !/^\s*fiches?\s+crit[eè]res?\b/i.test(el.textContent || '')) return;
+      const t = propre(el.textContent);
+      if (el.children.length > 3 || t.length > 60 || !Object.values(RUBRIQUES).some(r => r.re.test(t))) return;
       for (let n = el, k = 0; n && k < 3; n = n.parentElement, k++) {
         for (const at of n.getAttributeNames()) {
           const v = n.getAttribute(at) || '';
@@ -181,7 +195,7 @@
         }
       }
     });
-    return [...urls].filter(u => u.split('#')[0] !== base.split('#')[0]).slice(0, 4);
+    return [...urls].filter(u => u.split('#')[0] !== base.split('#')[0]).slice(0, 6);
   }
 
   // Lecture de /outils (gardée 30 min) ; la liste mémorisée sur GBS est relue à chaque recherche,
@@ -208,7 +222,7 @@
         ligne: premiereLigne ? premiereLigne.outerHTML.slice(0, 500) : '' } };
     return lecture;
   }
-  async function chargerListe() {
+  async function chargerListe(saisie) {
     const l = await lireOutils();
     let fiches = fusionner(SUR_GBS ? fichesDuDOMVivant() : [], l.fiches);
     const lues = fiches.length;
@@ -216,11 +230,12 @@
     const copie = GM_getValue('fcListe', null);
     const memo = copie && copie.fiches && Date.now() - copie.ts < 30 * 24 * 3600 * 1000 ? copie.fiches : [];
     fiches = fusionner(fiches, memo);
-    // la page /outils ne contient pas toutes les fiches (rubriques chargées au clic) : la rubrique
-    // « Fiches critères » doit alors avoir été lue sur GBS (moins de 7 jours)
-    const critereLu = Date.now() - GM_getValue('fcCritereLu', 0) < 7 * 24 * 3600 * 1000;
-    const complet = fiches.length > 0 && (!l.attendu || lues >= 0.8 * l.attendu || critereLu);
-    diag.liste = Object.assign({ lues, memorisees: memo.length, total: fiches.length, attendu: l.attendu, critereLu, complet,
+    // la page /outils ne contient pas toutes les fiches (rubriques chargées au clic) : les rubriques
+    // utiles doivent alors avoir été lues sur GBS depuis moins de 24 h (nouvelles circulaires)
+    const rubLues = GM_getValue('fcRubriques', {});
+    const recentes = rubriquesPour(saisie).every(k => Date.now() - (rubLues[k] || 0) < 24 * 3600 * 1000);
+    const complet = fiches.length > 0 && (!l.attendu || lues >= 0.8 * l.attendu || recentes);
+    diag.liste = Object.assign({ lues, memorisees: memo.length, total: fiches.length, attendu: l.attendu, rubriques: rubLues, complet,
       exemples: fiches.slice(0, 10).map(f => `${f.nom} → ${f.url.replace(GBS_RACINE, '')}`) }, l.diag);
     if (fiches.length > memo.length) GM_setValue('fcListe', { ts: Date.now(), fiches });
     return { fiches, complet };
@@ -238,12 +253,12 @@
     const doc = versDoc(r.responseText);
     const texteChamps = 'input[type="search"], input[type="text"], input:not([type])';
     const form = [...doc.querySelectorAll('form')].find(f => !f.querySelector('input[type="password"]') && f.querySelector(texteChamps));
-    if (!form) { diag.recherche = 'pas de formulaire de recherche sur /home'; return []; }
+    if (!form) { diag.rechercheSite = 'pas de formulaire de recherche sur /home'; return []; }
     const champs = [...form.querySelectorAll(texteChamps)];
     const champ = form.querySelector('input[type="search"]')
       || champs.find(i => /search|recherch|^q$|query|mot|keyword|terme/i.test(`${i.name} ${i.id} ${i.getAttribute('placeholder') || ''}`))
       || champs[0];
-    if (!champ || !champ.name) { diag.recherche = 'champ de recherche sans nom'; return []; }
+    if (!champ || !champ.name) { diag.rechercheSite = 'champ de recherche sans nom'; return []; }
     const p = new URLSearchParams();
     form.querySelectorAll('input[name], select[name]').forEach(i => {
       if (i === champ) return;
@@ -260,26 +275,33 @@
       : await requete(action + (action.includes('?') ? '&' : '?') + p.toString());
     if (estDeconnecte(r2)) throw 'deconnecte';
     const res = fichesDuDoc(versDoc(r2.responseText), r2.finalUrl || action);
-    diag.recherche = { action, methode: post ? 'POST' : 'GET', champ: champ.name, statut: r2.status, resultats: res.length };
+    diag.rechercheSite = { action, methode: post ? 'POST' : 'GET', champ: champ.name, statut: r2.status, resultats: res.length };
     return res;
   }
 
-  // Garde les fiches dont le nom contient le code ; les plus exactes d'abord
-  function filtrer(fiches, code) {
-    const c = cle(code);
-    if (c.length < 3) return [];
+  // Garde les documents dont le nom contient le code, le n° ou tous les mots cherchés ; les plus exacts d'abord
+  function filtrer(fiches, saisie) {
+    const c = cle(saisie);
+    const mots = motsDe(saisie);
+    if (c.length < 2 || !mots.length) return [];
     const res = [];
     for (const f of fiches) {
-      const kn = cle(f.nom);
       const toks = sansAccents(f.nom).toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
+      const tn = motsDe(f.nom), tt = motsDe(f.texte);
       let score = 0;
-      if (kn === c) score = 3;
-      else if (fenetre(toks, c)) score = 2;
-      else if (cle(f.texte).includes(c)) score = 1;
+      if (cle(f.nom) === c) score = 4;
+      else if (fenetre(toks, c)) score = 3;
+      else if (mots.every(w => motTrouve(w, tn))) score = 2;
+      else if (mots.every(w => motTrouve(w, tt))) score = 1;
       if (score) res.push(Object.assign({}, f, { score }));
     }
     return res.sort((a, b) => b.score - a.score || dateFr(b.publie) - dateFr(a.publie) || a.nom.localeCompare(b.nom));
   }
+  const MOTS_VIDES = new Set(['de', 'du', 'la', 'le', 'les', 'des', 'et', 'en', 'au', 'aux', 'un', 'une', 'sur', 'pour', 'par', 'avec', 'dans']);
+  const motsDe = s => sansAccents(s).toLowerCase().split(/[^a-z0-9]+/)
+    .filter(w => w && (/\d/.test(w) || (w.length > 1 && !MOTS_VIDES.has(w))));
+  // un nombre doit être un mot entier (391 ≠ 1391) ; un mot peut être un début de mot (« prealab » → « préalable »)
+  const motTrouve = (w, toks) => toks.some(t => t === w || (!/^\d+$/.test(w) && w.length >= 3 && t.startsWith(w)));
   // le code forme un ou plusieurs mots entiers du nom (« Fiche critère 995A_93W5 »)
   function fenetre(toks, c) {
     for (let i = 0; i < toks.length; i++) {
@@ -291,7 +313,7 @@
   // Une seule fiche (ou une seule nettement plus exacte) : on l'ouvre directement
   function choisir(res) {
     if (res.length === 1) return res[0];
-    if (!res.length || res[0].score < 2) return null;
+    if (!res.length || res[0].score < 3) return null;
     return res.filter(r => r.score === res[0].score).length === 1 ? res[0] : null;
   }
 
@@ -306,6 +328,14 @@
       const t = el.textContent || '';
       if (t.length >= lg) continue;
       if (MARQUES.filter(re => re.test(t)).length >= 2) { carte = el; lg = t.length; }
+    }
+    if (!carte) {
+      // autre document (circulaire…) : le bloc qui porte « Publié le 22/11/2021 »
+      lg = Infinity;
+      for (const el of doc.body.querySelectorAll('*')) {
+        const t = el.textContent || '';
+        if (t.length < lg && /publi[ée]e?\s+le\s*:?\s*\d/i.test(t)) { carte = el; lg = t.length; }
+      }
     }
     if (!carte) {
       const el = doc.querySelector('main, article, [role="main"], #content, .content') || doc.body;
@@ -323,6 +353,13 @@
     return t || propre((doc.querySelector('h1') || {}).textContent || doc.title || '');
   }
   function nettoyer(racine, base) {
+    // document intégré (PDF de la circulaire…) : remplacé par un lien
+    racine.querySelectorAll('iframe[src], embed[src], object[data]').forEach(e => {
+      const a = e.ownerDocument.createElement('a');
+      a.setAttribute('href', e.getAttribute('src') || e.getAttribute('data'));
+      a.textContent = '📄 Ouvrir le document';
+      e.replaceWith(a);
+    });
     racine.querySelectorAll('script, style, noscript, iframe, object, embed, link, meta, template, nav, input, button, select, textarea')
       .forEach(e => e.remove());
     for (const el of [racine, ...racine.querySelectorAll('*')]) {
@@ -406,14 +443,14 @@
     });
     d.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-        <b style="font-size:15px;color:${BLEU}">Fiche critère – ${escH(code)}</b>
+        <b style="font-size:15px;color:${BLEU}">${escH(titreRecherche(code))}</b>
         ${zone ? '' : '<span data-fc="fermer" title="Fermer" style="cursor:pointer;font-size:18px">✕</span>'}
       </div>
       <div data-fc="corps" style="margin-top:8px"></div>
       ${zone ? '' : `<div style="border-top:2px solid ${BLEU};margin-top:12px;padding-top:10px">
-        <div style="font-weight:bold;margin-bottom:6px">Autre code bloquant SAGA</div>
+        <div style="font-weight:bold;margin-bottom:6px">Autre recherche : code SAGA, n° de circulaire ou mots</div>
         <div style="display:flex;gap:6px">
-          <input data-fc="nouveau" placeholder="ex. 995A_93W5" style="flex:1;padding:7px;font-size:14px;border:1px solid #aaa;border-radius:5px">
+          <input data-fc="nouveau" placeholder="ex. 995A_93W5, 391-2021, accord préalable" style="flex:1;padding:7px;font-size:14px;border:1px solid #aaa;border-radius:5px">
           <button data-fc="go" style="padding:7px 14px;background:${BLEU};color:#fff;border:none;border-radius:5px;font-weight:bold;cursor:pointer">Chercher</button>
         </div></div>`}
       <div style="margin-top:8px;text-align:right"><a href="#" data-fc="diag" style="color:#999;font-size:11px">Copier le diagnostic</a></div>`;
@@ -422,7 +459,7 @@
     if (fermer) fermer.onclick = () => d.remove();
     const champ = d.querySelector('[data-fc="nouveau"]');
     if (champ) {
-      const relancer = () => { const c = extraireCode(champ.value, false); if (c) chercher(c); };
+      const relancer = () => { const c = lireSaisie(champ.value); if (c) chercher(c); };
       d.querySelector('[data-fc="go"]').onclick = relancer;
       champ.addEventListener('keydown', e => { if (e.key === 'Enter') relancer(); });
     }
@@ -447,9 +484,10 @@
     const entete = document.createElement('div');
     entete.innerHTML = `
       <div style="font-size:16px;font-weight:bold;color:#0a2f5c">${escH(fiche.titre || f.nom)}</div>
-      <div style="margin:4px 0 8px"><a href="${escH(f.url)}" target="_blank" rel="noopener" style="color:#0a4b9c;font-weight:bold">Ouvrir la fiche sur GBS ↗</a></div>`;
+      ${fiche.titre && cle(fiche.titre) !== cle(f.nom) ? `<div style="color:#333">${escH(f.nom)}</div>` : ''}
+      <div style="margin:4px 0 8px"><a href="${escH(f.url)}" target="_blank" rel="noopener" style="color:#0a4b9c;font-weight:bold">Ouvrir ${{ 'Circulaire': 'la circulaire', 'Fiche critère': 'la fiche' }[badge(f)] || 'le document'} sur GBS ↗</a></div>`;
     corps.appendChild(entete);
-    if (!cle(fiche.texte).includes(cle(code))) {
+    if (estCodeFC(code) && !cle(fiche.texte).includes(cle(code))) {
       const att = document.createElement('div');
       Object.assign(att.style, { background: '#fff3e0', border: '1px solid #f39200', borderRadius: '6px', padding: '8px 10px', marginBottom: '8px' });
       att.innerHTML = `⚠ Cette fiche ne mentionne pas le code <b>${escH(code)}</b> : vérifiez qu'il s'agit de la bonne fiche.`;
@@ -490,7 +528,7 @@
     if (autres.length) {
       const div = document.createElement('div');
       div.style.marginTop = '10px';
-      div.innerHTML = `<div style="font-weight:bold;margin-bottom:4px">Autres fiches pour ce code (${autres.length})</div>`
+      div.innerHTML = `<div style="font-weight:bold;margin-bottom:4px">Autres résultats (${autres.length})</div>`
         + autres.map((x, i) => `<div style="padding:2px 0"><a href="#" data-fc-j="${i}" style="color:#0a4b9c">${escH(x.nom)}</a>
           <span style="color:#777;font-size:12px">${escH(x.publie)}</span></div>`).join('');
       div.querySelectorAll('[data-fc-j]').forEach(a => a.onclick = e => {
@@ -505,13 +543,16 @@
     const corps = cadre(code);
     if (!res.length) {
       corps.innerHTML = `
-        <div style="padding:10px;background:#fff3e0;border-radius:6px">Aucune fiche critère trouvée pour <b>${escH(code)}</b>.</div>
-        <div style="color:#555;margin:8px 0">${total} fiches lues dans la Boîte à outils GBS. Vérifiez le code tel qu'il apparaît dans SAGA
-          (ID-Critère et version, ex. <b>995A_93W5</b>), ou cherchez dans la rubrique « Fiches critères ».</div>
+        <div style="padding:10px;background:#fff3e0;border-radius:6px">${estCodeFC(code)
+          ? `Aucune fiche critère trouvée pour <b>${escH(code)}</b>.`
+          : `Aucune circulaire ni fiche critère trouvée pour <b>« ${escH(code)} »</b>.`}</div>
+        <div style="color:#555;margin:8px 0">${total} documents lus dans la Boîte à outils GBS. ${estCodeFC(code)
+          ? 'Vérifiez le code tel qu\'il apparaît dans SAGA (ID-Critère et version, ex. <b>995A_93W5</b>).'
+          : 'Essayez un autre mot, un début de mot, ou le n° de la circulaire (ex. <b>391-2021</b> ou <b>391</b>).'}</div>
         <a href="${OUTILS_URL}" target="_blank" rel="noopener" style="color:#0a4b9c;font-weight:bold">Ouvrir la Boîte à outils GBS ↗</a>
         <button data-fc="relire" style="margin-left:10px;padding:5px 10px;cursor:pointer">Relire la liste sur GBS</button>`;
       corps.querySelector('[data-fc="relire"]').onclick = () => {
-        GM_deleteValue('fcCritereLu');
+        GM_deleteValue('fcRubriques');
         GM_deleteValue('fcListe');
         lecture = null;
         if (!SUR_GBS) ouvrirGBS(code);
@@ -520,32 +561,36 @@
       };
       return;
     }
-    corps.innerHTML = `<div style="margin-bottom:6px">${res.length} fiche${res.length > 1 ? 's' : ''} trouvée${res.length > 1 ? 's' : ''} :</div>`
-      + res.map((f, i) => `
+    const MAX = 50;
+    const vus = res.slice(0, MAX);
+    corps.innerHTML = `<div style="margin-bottom:6px">${res.length} résultat${res.length > 1 ? 's' : ''}${res.length > MAX ? ` (les ${MAX} premiers : précisez la recherche)` : ''} :</div>`
+      + vus.map((f, i) => `
         <div style="border-top:1px solid #eee;padding:8px 0;display:flex;gap:10px;align-items:center">
-          <div style="flex:1"><b style="color:#0a4b9c">${escH(f.nom)}</b>
-            <div style="color:#777;font-size:12px">${escH(f.texte !== f.nom ? f.texte : f.publie)}</div></div>
+          <div style="flex:1">${badge(f) ? `<span style="font-size:11px;background:#eef3fb;color:${BLEU};border-radius:4px;padding:1px 6px;margin-right:6px">${escH(badge(f))}</span>` : ''}<b style="color:#0a4b9c">${escH(f.nom)}</b>
+            <div style="color:#777;font-size:12px">${escH(f.publie ? 'Publié le ' + f.publie : '')}</div></div>
           <button data-fc-i="${i}" style="padding:6px 12px;background:${BLEU};color:#fff;border:none;border-radius:5px;cursor:pointer">Afficher</button>
         </div>`).join('');
     corps.querySelectorAll('[data-fc-i]').forEach(b => b.onclick = () =>
-      ouvrirFiche(code, res[+b.dataset.fcI], res).catch(err => gererErreur(code, err)));
+      ouvrirFiche(code, vus[+b.dataset.fcI], res).catch(err => gererErreur(code, err)));
   }
 
   // ---------- Recherche ----------
   let enCours = 0;
-  async function chercher(code) {
-    code = propre(code).toUpperCase();
-    if (cle(code).length < 3) return;
+  async function chercher(saisie) {
+    saisie = propre(saisie);
+    if (estCodeFC(saisie)) saisie = saisie.toUpperCase();
+    if (cle(saisie).length < 2) return;
+    const code = saisie;
     const n = ++enCours;
     Object.keys(diag).forEach(k => delete diag[k]);
-    diag.code = code;
-    statut(code, 'Recherche de la fiche critère…');
+    diag.recherche = code;
+    statut(code, 'Recherche dans la Boîte à outils GBS…');
     try {
-      const { fiches, complet } = await chargerListe();
+      const { fiches, complet } = await chargerListe(code);
       let res = filtrer(fiches, code);
       if (!res.length) {
         // secours : la recherche du site GBS
-        const trouvees = await rechercheSite(code).catch(e => { if (e === 'deconnecte') throw e; diag.recherche = 'erreur ' + e; return []; });
+        const trouvees = await rechercheSite(code).catch(e => { if (e === 'deconnecte') throw e; diag.rechercheSite = 'erreur ' + e; return []; });
         res = filtrer(trouvees, code);
         if (!res.length && trouvees.length <= 15) res = trouvees.map(f => Object.assign({}, f, { score: 0 }));
       }
@@ -583,7 +628,7 @@
       if (!SUR_GBS) {
         const c = statut(code, err === 'reseau'
           ? 'GBS ne répond pas depuis cette page : la fiche va s\'afficher dans un onglet GBS.'
-          : `Première utilisation : GBS s'ouvre une fois dans un nouvel onglet pour lire la rubrique « Fiches critères ».
+          : `GBS s'ouvre dans un nouvel onglet pour lire ${estCodeFC(code) ? 'la rubrique « Fiches critères »' : 'les rubriques « Circulaires » et « Fiches critères »'} (au plus une fois par jour).
             Ensuite, les recherches s'afficheront <b>directement ici</b>.`);
         ouvrirGBS(code, c);
       } else if (/^\/outils\/?$/.test(location.pathname)) {
@@ -617,11 +662,11 @@
     return r && Date.now() - r.ts < 15 * 60 * 1000 ? r : null;
   };
 
-  // Sur la Boîte à outils GBS : clic sur la rubrique « Fiches critères », lecture des lignes, puis recherche
-  function menuFichesCriteres() {
-    const re = /^\s*fiches?\s+crit[eè]res?\b/i;
+  // Sur la Boîte à outils GBS : clic sur les rubriques utiles, lecture des lignes (toutes les années), puis recherche
+  function menuRubrique(k) {
+    const re = RUBRIQUES[k].re;
     const cands = [...document.querySelectorAll('a, button, li, [role="tab"], [role="button"], [onclick], div, span')]
-      .filter(e => re.test(e.textContent || '') && propre(e.textContent).length < 60);
+      .filter(e => { const t = propre(e.textContent); return t.length < 60 && re.test(t); });
     const feuilles = cands.filter(e => !cands.some(c => c !== e && e.contains(c)));
     for (const f of feuilles) {
       const clic = f.closest('a, button, [role="tab"], [role="button"], [onclick], li');
@@ -629,40 +674,86 @@
     }
     return feuilles[0] || null;
   }
-  function piloterOutils(code) {
-    statut(code, 'Lecture de la rubrique « Fiches critères » de la Boîte à outils…');
-    const dejaClique = Date.now() - GM_getValue('fcMenuClic', 0) < 60 * 1000;
-    let n = 0, clique = dejaClique;
-    const t = setInterval(() => {
+  // Rubrique classée par année (accordéons 2021, 2022…) : on ouvre les années fermées
+  function deplierAnnees() {
+    const re = /^(19|20)\d{2}$/;
+    const feuilles = [...document.querySelectorAll('button, a, h2, h3, h4, h5, h6, div, span, [role="button"]')]
+      .filter(e => re.test(propre(e.textContent)) && ![...e.children].some(c => re.test(propre(c.textContent)))
+        && !e.closest('table, nav, header, footer, select'));
+    let n = 0;
+    for (const f of feuilles) {
+      const t = f.closest('[aria-expanded], [data-toggle], [data-bs-toggle], button, a, [role="button"]') || f;
+      if (!t.getClientRects().length || anneeOuverte(t)) continue;
+      t.click();
       n++;
-      const fiches = fichesDuDOMVivant();
-      const res = filtrer(fiches, code);
-      if (!res.length && n < 20) {
-        if (!clique && n >= 2) {
-          const m = menuFichesCriteres();
-          diag.menu = m ? m.outerHTML.slice(0, 300) : 'rubrique « Fiches critères » introuvable';
-          if (m) {
-            clique = true;
-            // si le clic change de page, la recherche reprendra sur la nouvelle page
-            GM_setValue('fcMenuClic', Date.now());
-            GM_setValue('fcRequete', { code, ts: Date.now() });
-            m.scrollIntoView({ block: 'center' });
-            m.click();
-          }
-        }
-        return;
+    }
+    return n;
+  }
+  function anneeOuverte(t) {
+    const a = t.getAttribute('aria-expanded');
+    if (a) return a === 'true';
+    // sans aria-expanded : le bloc qui suit le titre est visible et contient des lignes
+    for (let n = t, k = 0; n && k < 4; n = n.parentElement, k++) {
+      const s = n.nextElementSibling;
+      if (s) return s.getClientRects().length > 0 && !!s.querySelector('tr, a[href*="/outils/"]');
+    }
+    return false;
+  }
+  const attendre = ms => new Promise(ok => setTimeout(ok, ms));
+  // attend que des documents absents de « avant » s'affichent, puis que leur nombre ne bouge plus
+  async function stabiliser(avant, max) {
+    const t0 = Date.now();
+    const nouveaux = () => fichesDuDOMVivant().filter(f => !avant.has(f.id)).length;
+    let n = nouveaux(), stable = 0;
+    while (Date.now() - t0 < max && stable < 3) {
+      await attendre(500);
+      const n2 = nouveaux();
+      stable = n2 === n && n2 > 0 ? stable + 1 : 0;
+      n = n2;
+    }
+    return fichesDuDOMVivant();
+  }
+  async function piloterOutils(saisie) {
+    statut(saisie, 'Lecture de la Boîte à outils GBS…');
+    const rubLues = GM_getValue('fcRubriques', {});
+    diag.pilote = {};
+    // les rubriques s'affichent l'une à la place de l'autre : on garde ce qui a été lu dans chacune
+    let toutes = await stabiliser(new Set(), 3000); // la page finit de se charger
+    for (const k of rubriquesPour(saisie)) {
+      const m = menuRubrique(k);
+      const info = diag.pilote[k] = { menu: m ? m.outerHTML.slice(0, 300) : 'rubrique introuvable' };
+      if (!m) continue;
+      const avant = new Set(fichesDuDOMVivant().map(f => f.id));
+      const attendu = +((propre(m.textContent).match(RUBRIQUES[k].re) || [])[1] || 0);
+      const clic = GM_getValue('fcMenuClic', null);
+      if (!(clic && clic.k === k && Date.now() - clic.ts < 60 * 1000)) {
+        // si le clic change de page, la recherche reprend sur la nouvelle page (sans recliquer)
+        GM_setValue('fcMenuClic', { k, ts: Date.now() });
+        GM_setValue('fcRequete', { code: saisie, ts: Date.now() });
+        m.scrollIntoView({ block: 'center' });
+        m.click();
       }
-      clearInterval(t);
-      GM_deleteValue('fcRequete');
-      if (fiches.length) {
-        memoriser(fiches);
-        if (clique) GM_setValue('fcCritereLu', Date.now());
+      let vues = await stabiliser(avant, 8000);
+      if (attendu && vues.filter(f => !avant.has(f.id)).length < 0.8 * attendu) {
+        info.annees = deplierAnnees();
+        if (info.annees) vues = await stabiliser(new Set(vues.map(f => f.id)), 8000);
       }
-      diag.pilote = { fiches: fiches.length, trouvees: res.length, exemples: fiches.slice(0, 10).map(f => f.nom) };
-      const choix = choisir(res);
-      if (choix) ouvrirFiche(code, choix, res).catch(err => gererErreur(code, err));
-      else afficherListe(code, res, fiches.length);
-    }, 1000);
+      const nouvelles = vues.filter(f => !avant.has(f.id));
+      nouvelles.forEach(f => { f.rubrique = k; });
+      toutes = fusionner(nouvelles, toutes);
+      Object.assign(info, { attendu, lues: nouvelles.length });
+      if (nouvelles.length) rubLues[k] = Date.now();
+    }
+    const fiches = fusionner(toutes, fichesDuDOMVivant());
+    GM_deleteValue('fcRequete');
+    GM_deleteValue('fcMenuClic');
+    GM_setValue('fcRubriques', rubLues);
+    if (fiches.length) memoriser(fiches);
+    const res = filtrer(fiches, saisie);
+    diag.pilote.total = fiches.length;
+    const choix = choisir(res);
+    if (choix) ouvrirFiche(saisie, choix, res).catch(err => gererErreur(saisie, err));
+    else afficherListe(saisie, res, fiches.length);
   }
   // Mémorise les fiches affichées sur la Boîte à outils (pour les recherches faites ailleurs)
   function memoriserEnContinu() {
@@ -679,8 +770,8 @@
     if (document.getElementById('fc-btn') || !document.body) return;
     const b = document.createElement('button');
     b.id = 'fc-btn';
-    b.innerHTML = `Fiche critère <span style="font-weight:normal;font-size:10px;opacity:.85">v${escH(VERSION)}</span>`;
-    b.title = 'Fiche critère GBS à partir du code bloquant SAGA (ex. 995A_93W5)';
+    b.innerHTML = `Fiche critère · Circulaire <span style="font-weight:normal;font-size:10px;opacity:.85">v${escH(VERSION)}</span>`;
+    b.title = 'Boîte à outils GBS : fiche critère (code bloquant SAGA, ex. 995A_93W5) ou circulaire (n° ou mots)';
     Object.assign(b.style, {
       // dans ElsaPro, à gauche du bouton DGI
       position: 'fixed', bottom: '20px', right: SUR_GBS ? '20px' : '150px', zIndex: 2147483647, padding: '10px 14px',
@@ -704,9 +795,9 @@
       boxShadow: '0 6px 24px rgba(0,0,0,.35)', font: '13px Arial', color: '#222', textAlign: 'left'
     });
     box.innerHTML = `
-      <div style="font-weight:bold;margin-bottom:4px">Code bloquant SAGA</div>
-      <div style="color:#555;font-size:12px;margin-bottom:8px">ID-Critère et version, ou la ligne copiée dans SAGA</div>
-      <input data-fc="saisie" placeholder="ex. 995A_93W5"
+      <div style="font-weight:bold;margin-bottom:4px">Fiche critère ou circulaire</div>
+      <div style="color:#555;font-size:12px;margin-bottom:8px">Code bloquant SAGA (ou la ligne copiée dans SAGA), n° de circulaire ou mots</div>
+      <input data-fc="saisie" placeholder="ex. 995A_93W5, 391-2021, accord préalable"
         style="width:100%;box-sizing:border-box;padding:7px;font-size:14px;border:1px solid #aaa;border-radius:5px">
       <div style="display:flex;gap:6px;margin-top:8px">
         <button data-fc="go" style="flex:1;padding:7px;background:${BLEU};color:#fff;border:none;border-radius:5px;font-weight:bold;cursor:pointer">Chercher</button>
@@ -716,8 +807,8 @@
     const input = box.querySelector('[data-fc="saisie"]');
     input.value = codeDansPage(selection);
     const go = () => {
-      const c = extraireCode(input.value, false);
-      if (!c) { input.style.borderColor = '#d0021b'; return; }
+      const c = lireSaisie(input.value);
+      if (cle(c).length < 2) { input.style.borderColor = '#d0021b'; return; }
       box.remove();
       chercher(c);
     };
@@ -947,7 +1038,7 @@
       <ol style="margin:6px 0 8px;padding-left:20px;line-height:1.6">
         <li>Allez sur l'onglet du <b>portail GRP</b>.</li>
         <li>Ouvrez <b>GBS</b> depuis GRP, puis <b>« La Garantie »</b>.</li>
-        <li>La fiche s'affichera <b>toute seule</b> (pendant 15 minutes).</li>
+        <li>Le résultat s'affichera <b>tout seul</b> (pendant 15 minutes).</li>
       </ol>`);
     const b = document.createElement('button');
     b.textContent = 'Ouvrir le portail GRP';
@@ -1042,8 +1133,8 @@
     // « fc-chercher » avec le texte copié ; elle voit le script par data-fc.
     document.documentElement.setAttribute('data-fc', VERSION);
     document.addEventListener('fc-chercher', e => {
-      const code = extraireCode(String(e.detail || ''), false);
-      if (code) chercher(code);
+      const saisie = lireSaisie(String(e.detail || ''));
+      if (saisie) chercher(saisie);
     });
     if (zonePage()) { confirmerMaj(); verifierMaj(); }
   } else {

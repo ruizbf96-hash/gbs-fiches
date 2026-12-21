@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fiche critère GBS</title>
+<title>Fiche critère · Circulaire GBS</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: Arial, sans-serif; background: #f4f5f7; color: #222; margin: 0; line-height: 1.5; }
@@ -35,20 +35,25 @@
   .bas { text-align: center; font-size: 12px; color: #999; margin: 10px 0 30px; }
   .bas a { color: #777; }
   [hidden] { display: none !important; }
+  h3 { font-size: 16px; margin: 18px 0 6px; color: #1b4a8a; }
+  summary { cursor: pointer; color: #1b4a8a; font-weight: bold; }
+  .mini { display: inline-block; background: #1b4a8a; color: #fff; font: bold 12px "Segoe UI", Arial, sans-serif; padding: 2px 10px; border: 1px solid #a0bee6; white-space: nowrap; }
+  pre.cmd { background: #1e1e1e; color: #e6e6e6; padding: 10px 12px; border-radius: 6px; white-space: pre-wrap; word-break: break-all; font-size: 12px; margin: 6px 0; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="carte">
-    <header><span class="logo">FC</span><h1>Fiche critère GBS</h1></header>
+    <header><span class="logo">FC</span><h1>Fiche critère · Circulaire GBS</h1></header>
     <div class="etat" id="etat">Recherche du script…</div>
 
     <div class="saisie">
-      <input id="code" placeholder="Code bloquant SAGA, ex. 995A_93W5" autocomplete="off" spellcheck="false">
+      <input id="code" placeholder="995A_93W5, 391-2021 ou mots" autocomplete="off" spellcheck="false">
       <button class="bleu" id="chercher">Chercher</button>
       <button class="blanc" id="coller" title="Lit le code copié dans SAGA (Ctrl+C)">📋 Coller depuis SAGA</button>
     </div>
-    <div class="aide">Tapez le code, ou collez la ligne copiée dans SAGA (onglet <b>Critères</b> : cliquez la ligne, <span class="touche">Ctrl</span>+<span class="touche">C</span>) : l'ID-Critère et la version sont repris tout seuls.</div>
+    <div class="aide"><b>Fiche critère</b> : tapez le code, ou collez la ligne copiée dans SAGA (onglet <b>Critères</b> : cliquez la ligne, <span class="touche">Ctrl</span>+<span class="touche">C</span>) : l'ID-Critère et la version sont repris tout seuls.<br>
+      <b>Circulaire</b> : tapez son n° (<code>391-2021</code> ou <code>391</code>) ou des mots (<code>accord préalable</code>, ou un début de mot : <code>préal</code>).</div>
     <div id="message"></div>
     <div id="fc-zone"></div>
   </div>
@@ -65,12 +70,41 @@
     <div class="astuce">La première recherche, Tampermonkey peut demander l'accès à <b>gbs-garantie.fr</b> : choisissez <b>« Toujours autoriser »</b>.</div>
   </div>
 
-  <div class="carte">
-    <h2>Depuis SAGA : raccourci clavier <span class="touche">Ctrl</span>+<span class="touche">Alt</span>+<span class="touche">F</span></h2>
-    <p style="margin-top:0">SAGA est une application Java : on ne peut pas y ajouter de bouton. Un raccourci Windows fait la même chose :
-      copiez la ligne du critère dans SAGA, appuyez sur <span class="touche">Ctrl</span>+<span class="touche">Alt</span>+<span class="touche">F</span>, et la fiche s'affiche ici.</p>
+  <div class="carte" id="saga">
+    <h2>Depuis SAGA/2</h2>
+    <p style="margin-top:0">SAGA/2 est une application Java : on ne peut rien ajouter à l'intérieur. Deux solutions, au choix :</p>
+
+    <h3>1. Bouton permanent sur la fenêtre SAGA (Windows)</h3>
+    <p style="margin-top:0">Un petit programme affiche le bouton <span class="mini">Fiche critère · Circulaire</span> en haut de la fenêtre SAGA/2,
+      à côté des boutons Réduire / Fermer, dès que SAGA est au premier plan. Dans l'onglet <b>Critères</b>, cliquez sur la ligne du critère,
+      puis sur le bouton : cette page s'ouvre et affiche la fiche. Sans ligne sélectionnée, la page s'ouvre pour chercher une circulaire.</p>
     <details>
-      <summary style="cursor:pointer;color:#1b4a8a;font-weight:bold">Créer le raccourci (une seule fois, 1 minute)</summary>
+      <summary>Installer le bouton (une seule fois, 1 minute)</summary>
+      <ol>
+        <li><a class="gros" href="bouton-saga.ps1" download="bouton-saga.ps1">⬇ Télécharger bouton-saga.ps1</a><br>
+          Si le navigateur avertit que le fichier peut être dangereux, choisissez <b>« Conserver »</b>.</li>
+        <li>Dans le dossier <b>Téléchargements</b> : clic droit sur <b>bouton-saga.ps1</b> → <b>« Exécuter avec PowerShell »</b>
+          (Windows 11 : d'abord <b>« Afficher d'autres options »</b>).</li>
+        <li>Si une fenêtre bleue demande <b>« Modification de la stratégie d'exécution »</b>, tapez <span class="touche">O</span> puis <span class="touche">Entrée</span>.</li>
+        <li>Un message confirme l'installation. Le bouton démarre ensuite tout seul avec Windows.</li>
+      </ol>
+      <div class="astuce">Le bouton se déplace en le faisant glisser. <b>Clic droit</b> sur le bouton : recherche sans ligne SAGA, remettre le bouton à sa place,
+        mise à jour (un point orange l'annonce), désinstaller.<br>
+        Rien ne se passe, ou une fenêtre rouge s'ouvre et se ferme ? Le service informatique bloque probablement ce type de programme :
+        utilisez le raccourci clavier ci-dessous.</div>
+      <details>
+        <summary>Autre façon d'installer : commande Windows + R</summary>
+        <p>Appuyez sur <span class="touche">⊞ Windows</span>+<span class="touche">R</span>, collez cette commande, puis <span class="touche">Entrée</span> :</p>
+        <pre class="cmd" id="commande">powershell -NoProfile -ExecutionPolicy Bypass -Command "iwr https://ruizbf96-hash.github.io/gbs-fiches/bouton-saga.ps1 -UseBasicParsing -OutFile $env:TEMP\bouton-saga.ps1; &amp; ($env:TEMP+'\bouton-saga.ps1')"</pre>
+        <button class="blanc" id="copier-commande" style="font-size:14px;padding:4px 10px">Copier la commande</button>
+      </details>
+    </details>
+
+    <h3>2. Raccourci clavier <span class="touche">Ctrl</span>+<span class="touche">Alt</span>+<span class="touche">F</span></h3>
+    <p style="margin-top:0">Sans rien installer : copiez la ligne du critère dans SAGA, appuyez sur
+      <span class="touche">Ctrl</span>+<span class="touche">Alt</span>+<span class="touche">F</span>, et la fiche s'affiche ici.</p>
+    <details>
+      <summary>Créer le raccourci (une seule fois, 1 minute)</summary>
       <ol>
         <li>Sur le <b>Bureau</b> Windows : clic droit dans un espace vide → <b>Nouveau</b> → <b>Raccourci</b>.</li>
         <li>Dans « Entrez l'emplacement de l'élément », collez l'adresse de cette page :
@@ -84,9 +118,9 @@
     </details>
     <h2 style="margin-top:16px">Utilisation</h2>
     <ol>
-      <li>Dans SAGA, onglet <b>Critères</b> : cliquez sur la ligne du critère bloquant, puis <span class="touche">Ctrl</span>+<span class="touche">C</span>.</li>
-      <li>Appuyez sur <span class="touche">Ctrl</span>+<span class="touche">Alt</span>+<span class="touche">F</span> : cette page s'ouvre et affiche la fiche, avec le code de déblocage mis en évidence quand il est repéré.</li>
-      <li>La première fois, le navigateur demande s'il peut <b>lire le presse-papiers</b> : cliquez sur <b>Autoriser</b>.</li>
+      <li>Dans SAGA, onglet <b>Critères</b> : cliquez sur la ligne du critère bloquant (avec le raccourci clavier : puis <span class="touche">Ctrl</span>+<span class="touche">C</span>).</li>
+      <li>Cliquez sur le bouton <span class="mini">Fiche critère · Circulaire</span> (ou appuyez sur <span class="touche">Ctrl</span>+<span class="touche">Alt</span>+<span class="touche">F</span>) : cette page s'ouvre et affiche la fiche, avec le code de déblocage mis en évidence quand il est repéré.</li>
+      <li>Avec le raccourci clavier, la première fois, le navigateur demande s'il peut <b>lire le presse-papiers</b> : cliquez sur <b>Autoriser</b>.</li>
     </ol>
     <div class="astuce">Page déjà ouverte ? Copiez un autre critère dans SAGA et revenez sur cette page : la nouvelle fiche s'affiche toute seule.
       Si <span class="touche">Ctrl</span>+<span class="touche">C</span> ne copie rien dans SAGA, tapez simplement le code dans le champ.</div>
@@ -119,6 +153,7 @@
     var s = t.replace(/\s+/g, ' ').trim();
     return /^[A-Z0-9][A-Z0-9 _\-]{1,24}$/.test(s) && /\d/.test(s) ? s : '';
   }
+  function lireSaisie(texte) { return extraire(texte, true) || String(texte || '').replace(/\s+/g, ' ').trim().slice(0, 80); }
   function versionScript() { return document.documentElement.getAttribute('data-fc') || ''; }
   function dire(html) { message.innerHTML = html ? '<div class="msg">' + html + '</div>' : ''; }
 
@@ -137,8 +172,8 @@
     document.dispatchEvent(new CustomEvent('fc-chercher', { detail: code }));
   }
   function depuisChamp() {
-    var c = extraire(champ.value, false);
-    if (c) chercher(c); else dire('Code non reconnu : tapez par exemple <b>995A_93W5</b>.');
+    var c = lireSaisie(champ.value);
+    if (cle(c).length >= 2) chercher(c); else dire('Tapez un code critère (<b>995A_93W5</b>), un n° de circulaire (<b>391-2021</b>) ou des mots.');
   }
 
   // Presse-papiers : auto = lecture sans clic (ouverture par le raccourci, retour sur la page)
@@ -148,8 +183,9 @@
       return;
     }
     navigator.clipboard.readText().then(function (t) {
-      var code = extraire(t, auto);
-      if (!code) { if (!auto) dire('Le presse-papiers ne contient pas de code critère. Dans SAGA, cliquez sur la ligne du critère puis <span class="touche">Ctrl</span>+<span class="touche">C</span>.'); return; }
+      // sans clic : seulement un code SAGA sûr ; avec le bouton : aussi un n° de circulaire ou des mots
+      var code = auto ? extraire(t, true) : lireSaisie(t);
+      if (cle(code).length < 2) { if (!auto) dire('Le presse-papiers est vide. Dans SAGA, cliquez sur la ligne du critère puis <span class="touche">Ctrl</span>+<span class="touche">C</span>.'); return; }
       if (auto && cle(code) === dernier) return;
       chercher(code);
     }).catch(function () {
@@ -161,16 +197,23 @@
   document.getElementById('chercher').onclick = depuisChamp;
   document.getElementById('coller').onclick = function () { lirePressePapiers(false); };
   champ.addEventListener('keydown', function (e) { if (e.key === 'Enter') depuisChamp(); });
-  // Ctrl+V n'importe où sur la page : on garde seulement le code
+  // Ctrl+V : une ligne copiée dans SAGA est remplacée par son code et cherchée tout de suite ;
+  // ailleurs que dans le champ, le texte collé est cherché tel quel
   document.addEventListener('paste', function (e) {
     var t = (e.clipboardData || window.clipboardData).getData('text');
-    var c = extraire(t, false);
-    if (!c) return;
+    var c = extraire(t, true);
+    if (!c && e.target === champ) return;
+    c = c || lireSaisie(t);
+    if (cle(c).length < 2) return;
     e.preventDefault();
     chercher(c);
   });
   window.addEventListener('focus', function () { if (versionScript()) lirePressePapiers(true); });
 
+  document.getElementById('copier-commande').onclick = function () {
+    var b = this;
+    navigator.clipboard.writeText(document.getElementById('commande').textContent).then(function () { b.textContent = 'Commande copiée ✓'; });
+  };
   document.getElementById('copier-adresse').onclick = function () {
     var b = this;
     navigator.clipboard.writeText(adresse).then(function () { b.textContent = 'Adresse copiée ✓'; });
@@ -196,7 +239,14 @@
     }
     var h = '';
     try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { h = location.hash.slice(1); }
-    if (h) chercher(extraire(h, false) || h);
+    // ouverte par le bouton SAGA : ?q=CODE, ou ?saga=vide quand aucune ligne n'a été copiée
+    var param = new URLSearchParams(location.search);
+    if (!h) h = param.get('q') || '';
+    if (h) chercher(lireSaisie(h));
+    else if (param.get('saga') === 'vide') {
+      dire('Aucune ligne n\'a été copiée dans SAGA. Pour une <b>fiche critère</b> : onglet <b>Critères</b>, cliquez sur la ligne du critère puis à nouveau sur le bouton. '
+        + 'Pour une <b>circulaire</b> : tapez son n° ou des mots ci-dessus.');
+    }
     else if (v) lirePressePapiers(true);
     champ.focus();
   }, 100);
