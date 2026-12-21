@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiche critère GBS</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: Arial, sans-serif; background: #f4f5f7; color: #222; margin: 0; line-height: 1.5; }
+  .wrap { max-width: 860px; margin: 20px auto; padding: 0 16px; }
+  .carte { background: #fff; border-radius: 14px; padding: 20px 26px; box-shadow: 0 4px 18px rgba(0,0,0,.08); margin-bottom: 16px; }
+  header { display: flex; align-items: center; gap: 12px; }
+  .logo { background: #1b4a8a; color: #fff; font-weight: bold; border-radius: 8px; padding: 8px 12px; font-size: 18px; }
+  h1 { font-size: 22px; margin: 0; }
+  h2 { font-size: 18px; margin: 0 0 10px; }
+  .etat { font-size: 13px; margin-top: 6px; color: #777; }
+  .etat .ok { color: #2e8b3a; font-weight: bold; }
+  .etat .ko { color: #d0021b; font-weight: bold; }
+  .saisie { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .saisie input { flex: 1; min-width: 220px; font-size: 20px; padding: 10px 12px; border: 2px solid #b9c3d6; border-radius: 8px; letter-spacing: 1px; }
+  .saisie input:focus { outline: none; border-color: #1b4a8a; }
+  button, .gros { font-size: 16px; padding: 10px 18px; border-radius: 8px; cursor: pointer; border: none; font-weight: bold; }
+  .bleu { background: #1b4a8a; color: #fff; }
+  .bleu:hover { background: #12376a; }
+  .blanc { background: #fff; color: #1b4a8a; border: 2px solid #1b4a8a; }
+  .gros { display: inline-block; text-decoration: none; background: #1b4a8a; color: #fff; margin: 6px 0; }
+  .aide { color: #666; font-size: 13px; margin-top: 8px; }
+  .msg { margin-top: 12px; padding: 10px 14px; border-radius: 8px; background: #fff3e0; border-left: 4px solid #f39200; }
+  #fc-zone { margin-top: 14px; }
+  #fc-zone:empty { display: none; }
+  ol { padding-left: 22px; } li { margin: 6px 0; }
+  .touche { border: 1px solid #bbb; border-bottom-width: 2px; border-radius: 4px; padding: 0 6px; background: #fafafa; font-size: 14px; white-space: nowrap; }
+  code { background: #f0f0f0; padding: 2px 6px; border-radius: 4px; }
+  .astuce { background: #eef3fb; border-left: 4px solid #1b4a8a; padding: 10px 14px; border-radius: 6px; font-size: 14px; margin: 12px 0 4px; }
+  .bas { text-align: center; font-size: 12px; color: #999; margin: 10px 0 30px; }
+  .bas a { color: #777; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="carte">
+    <header><span class="logo">FC</span><h1>Fiche critère GBS</h1></header>
+    <div class="etat" id="etat">Recherche du script…</div>
+
+    <div class="saisie">
+      <input id="code" placeholder="Code bloquant SAGA, ex. 995A_93W5" autocomplete="off" spellcheck="false">
+      <button class="bleu" id="chercher">Chercher</button>
+      <button class="blanc" id="coller" title="Lit le code copié dans SAGA (Ctrl+C)">📋 Coller depuis SAGA</button>
+    </div>
+    <div class="aide">Tapez le code, ou collez la ligne copiée dans SAGA (onglet <b>Critères</b> : cliquez la ligne, <span class="touche">Ctrl</span>+<span class="touche">C</span>) : l'ID-Critère et la version sont repris tout seuls.</div>
+    <div id="message"></div>
+    <div id="fc-zone"></div>
+  </div>
+
+  <div class="carte" id="installer" hidden>
+    <h2>Installer le script « Fiche critère » sur ce poste</h2>
+    <ol>
+      <li><b>Tampermonkey</b> doit être installé et autorisé dans ce navigateur. Le bouton <b>DGI</b> marche déjà ? Alors c'est fait.
+        Sinon, suivez le <a href="index.html" target="_blank">guide d'installation DGI</a> jusqu'à l'étape « Autorisez Tampermonkey », puis revenez ici.</li>
+      <li>Cliquez sur ce bouton : <a class="gros" id="lien-script" href="fiche-critere.user.js">⬇ Installer « Fiche critère »</a><br>
+        Un onglet Tampermonkey s'ouvre : cliquez sur <b>« Installer »</b>, puis fermez cet onglet.</li>
+      <li>Revenez ici et appuyez sur <span class="touche">F5</span>.</li>
+    </ol>
+    <div class="astuce">La première recherche, Tampermonkey peut demander l'accès à <b>gbs-garantie.fr</b> : choisissez <b>« Toujours autoriser »</b>.</div>
+  </div>
+
+  <div class="carte">
+    <h2>Depuis SAGA : raccourci clavier <span class="touche">Ctrl</span>+<span class="touche">Alt</span>+<span class="touche">F</span></h2>
+    <p style="margin-top:0">SAGA est une application Java : on ne peut pas y ajouter de bouton. Un raccourci Windows fait la même chose :
+      copiez la ligne du critère dans SAGA, appuyez sur <span class="touche">Ctrl</span>+<span class="touche">Alt</span>+<span class="touche">F</span>, et la fiche s'affiche ici.</p>
+    <details>
+      <summary style="cursor:pointer;color:#1b4a8a;font-weight:bold">Créer le raccourci (une seule fois, 1 minute)</summary>
+      <ol>
+        <li>Sur le <b>Bureau</b> Windows : clic droit dans un espace vide → <b>Nouveau</b> → <b>Raccourci</b>.</li>
+        <li>Dans « Entrez l'emplacement de l'élément », collez l'adresse de cette page :
+          <button class="blanc" id="copier-adresse" style="font-size:14px;padding:4px 10px">Copier l'adresse</button>
+          puis <b>Suivant</b>.</li>
+        <li>Nom du raccourci : <code>Fiche critère</code> → <b>Terminer</b>.</li>
+        <li>Clic droit sur le nouveau raccourci → <b>Propriétés</b>. Cliquez dans la case <b>« Touche de raccourci »</b> et appuyez sur
+          <span class="touche">F</span> : Windows affiche <b>Ctrl + Alt + F</b>. Cliquez sur <b>OK</b>.</li>
+      </ol>
+      <div class="astuce">Le raccourci s'ouvre dans votre navigateur par défaut : ce doit être celui où le script « Fiche critère » est installé.</div>
+    </details>
+    <h2 style="margin-top:16px">Utilisation</h2>
+    <ol>
+      <li>Dans SAGA, onglet <b>Critères</b> : cliquez sur la ligne du critère bloquant, puis <span class="touche">Ctrl</span>+<span class="touche">C</span>.</li>
+      <li>Appuyez sur <span class="touche">Ctrl</span>+<span class="touche">Alt</span>+<span class="touche">F</span> : cette page s'ouvre et affiche la fiche, avec le code de déblocage mis en évidence quand il est repéré.</li>
+      <li>La première fois, le navigateur demande s'il peut <b>lire le presse-papiers</b> : cliquez sur <b>Autoriser</b>.</li>
+    </ol>
+    <div class="astuce">Page déjà ouverte ? Copiez un autre critère dans SAGA et revenez sur cette page : la nouvelle fiche s'affiche toute seule.
+      Si <span class="touche">Ctrl</span>+<span class="touche">C</span> ne copie rien dans SAGA, tapez simplement le code dans le champ.</div>
+  </div>
+  <div class="bas">Version du script en ligne : <b id="version">…</b> · <a href="index.html">Bouton DGI</a></div>
+</div>
+
+<script>
+(function () {
+  var champ = document.getElementById('code');
+  var message = document.getElementById('message');
+  var zone = document.getElementById('fc-zone');
+  var adresse = location.href.split('#')[0].split('?')[0];
+  var dernier = '';
+
+  function cle(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  // Même lecture que le script : code « 995A_93W5 » ou ligne copiée dans SAGA (cellules séparées par des tabulations)
+  function extraire(texte, strict) {
+    var t = String(texte || '').toUpperCase();
+    var m = t.match(/(?<![A-Z0-9])(?=[A-Z]*\d)[A-Z0-9]{3,8}_[A-Z0-9]{2,8}(?![A-Z0-9])/);
+    if (m) return m[0];
+    var lignes = t.split(/\r?\n/);
+    for (var l = 0; l < lignes.length; l++) {
+      var c = lignes[l].split('\t').map(function (s) { return s.trim(); });
+      for (var i = 0; i + 1 < c.length; i++) {
+        if (/^(?=[A-Z]*\d)[A-Z0-9]{3,8}$/.test(c[i]) && /^[A-Z0-9]{2,8}$/.test(c[i + 1])) return c[i] + '_' + c[i + 1];
+      }
+    }
+    if (strict) return '';
+    var s = t.replace(/\s+/g, ' ').trim();
+    return /^[A-Z0-9][A-Z0-9 _\-]{1,24}$/.test(s) && /\d/.test(s) ? s : '';
+  }
+  function versionScript() { return document.documentElement.getAttribute('data-fc') || ''; }
+  function dire(html) { message.innerHTML = html ? '<div class="msg">' + html + '</div>' : ''; }
+
+  function chercher(code) {
+    code = String(code || '').trim();
+    if (!code) return;
+    champ.value = code;
+    dernier = cle(code);
+    dire('');
+    if (!versionScript()) {
+      dire('Le script « Fiche critère » n\'est pas installé dans ce navigateur : suivez l\'installation ci-dessous.');
+      document.getElementById('installer').hidden = false;
+      return;
+    }
+    history.replaceState(null, '', '#' + encodeURIComponent(code));
+    document.dispatchEvent(new CustomEvent('fc-chercher', { detail: code }));
+  }
+  function depuisChamp() {
+    var c = extraire(champ.value, false);
+    if (c) chercher(c); else dire('Code non reconnu : tapez par exemple <b>995A_93W5</b>.');
+  }
+
+  // Presse-papiers : auto = lecture sans clic (ouverture par le raccourci, retour sur la page)
+  function lirePressePapiers(auto) {
+    if (!navigator.clipboard || !navigator.clipboard.readText) {
+      if (!auto) dire('Collez le code avec <span class="touche">Ctrl</span>+<span class="touche">V</span>.');
+      return;
+    }
+    navigator.clipboard.readText().then(function (t) {
+      var code = extraire(t, auto);
+      if (!code) { if (!auto) dire('Le presse-papiers ne contient pas de code critère. Dans SAGA, cliquez sur la ligne du critère puis <span class="touche">Ctrl</span>+<span class="touche">C</span>.'); return; }
+      if (auto && cle(code) === dernier) return;
+      chercher(code);
+    }).catch(function () {
+      if (!auto) dire('Le navigateur n\'a pas autorisé la lecture du presse-papiers : collez le code avec <span class="touche">Ctrl</span>+<span class="touche">V</span> (ou autorisez-la avec l\'icône à droite de la barre d\'adresse).');
+      champ.focus();
+    });
+  }
+
+  document.getElementById('chercher').onclick = depuisChamp;
+  document.getElementById('coller').onclick = function () { lirePressePapiers(false); };
+  champ.addEventListener('keydown', function (e) { if (e.key === 'Enter') depuisChamp(); });
+  // Ctrl+V n'importe où sur la page : on garde seulement le code
+  document.addEventListener('paste', function (e) {
+    var t = (e.clipboardData || window.clipboardData).getData('text');
+    var c = extraire(t, false);
+    if (!c) return;
+    e.preventDefault();
+    chercher(c);
+  });
+  window.addEventListener('focus', function () { if (versionScript()) lirePressePapiers(true); });
+
+  document.getElementById('copier-adresse').onclick = function () {
+    var b = this;
+    navigator.clipboard.writeText(adresse).then(function () { b.textContent = 'Adresse copiée ✓'; });
+  };
+  // lien d'installation : adresse unique pour ne pas recevoir une ancienne copie en cache
+  document.getElementById('lien-script').addEventListener('click', function () { this.href = 'fiche-critere.user.js?v=' + Date.now(); });
+  fetch('fiche-critere.user.js', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+    var v = t.match(/@version\s+(\S+)/); if (v) document.getElementById('version').textContent = v[1];
+  }).catch(function () {});
+
+  // Le script signale sa présence par data-fc sur <html> (il démarre juste après la page)
+  var essais = 0;
+  var attente = setInterval(function () {
+    var v = versionScript();
+    if (!v && ++essais < 30) return;
+    clearInterval(attente);
+    var etat = document.getElementById('etat');
+    if (v) {
+      etat.innerHTML = '<span class="ok">✔ Script « Fiche critère » v' + v.replace(/[<>&"]/g, '') + ' actif</span> : la fiche s\'affiche sur cette page.';
+    } else {
+      etat.innerHTML = '<span class="ko">Script « Fiche critère » non installé dans ce navigateur</span>';
+      document.getElementById('installer').hidden = false;
+    }
+    var h = '';
+    try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { h = location.hash.slice(1); }
+    if (h) chercher(extraire(h, false) || h);
+    else if (v) lirePressePapiers(true);
+    champ.focus();
+  }, 100);
+})();
+</script>
+</body>
+</html>
