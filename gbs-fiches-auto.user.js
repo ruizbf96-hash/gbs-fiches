@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fiches GBS auto (ElsaPro -> GBS)
 // @namespace    gea-garantie
-// @version      3.11
+// @version      3.12
 // @description  Fiches pédagogiques GBS (DG IDEAL) applicables au véhicule : bouton DGI dans ElsaPro et bouton « Chercher la DG IDEAL » du site Team Garantie (Kulanz / CCR).
 // @match        https://grp.volkswagenag.com/elsapro/*
 // @match        https://www.gbs-garantie.fr/*
@@ -123,9 +123,9 @@
       boxShadow: '0 6px 24px rgba(0,0,0,.35)', font: '13px Arial'
     });
     box.innerHTML = `
-      <div style="font-weight:bold;margin-bottom:4px">Code dommage ou libellé</div>
+      <div style="font-weight:bold;margin-bottom:4px">Code dommage, libellé ou référence</div>
       <div id="gbs-auto-veh" style="color:#555;font-size:12px;margin-bottom:8px"></div>
-      <input id="gbs-auto-input" placeholder="ex. 9450 ou clignotant"
+      <input id="gbs-auto-input" placeholder="ex. 9450, clignotant, 2074137/11, 0P2121014M"
         style="width:100%;box-sizing:border-box;padding:7px;font-size:14px;border:1px solid #aaa;border-radius:5px">
       <div style="display:flex;gap:6px;margin-top:8px">
         <button id="gbs-auto-go" style="flex:1;padding:7px;background:#f39200;color:#fff;border:none;border-radius:5px;font-weight:bold;cursor:pointer">Chercher</button>
@@ -433,8 +433,24 @@
   }
 
   // Garde les fiches applicables au véhicule. Une ligne = [nom, ?, libellé, lien, ?, ?, MAJ] (HTML des cellules)
+  // Référence saisie : n° TPI (2074137/11), référence pièce (0P2 121 014 M),
+  // fonction assistée (J428_4M_44_____7_0509_21_acc_justage_00021)…
+  const compact = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  function estReference(t) {
+    t = String(t || '').trim();
+    return /^[A-Za-z0-9\s\/_.\-]+$/.test(t) && compact(t).length >= 6 && (compact(t).match(/\d/g) || []).length >= 3;
+  }
+  // Formes cherchées : la référence entière, et le n° TPI sans sa version (2074137/11 → 2074137)
+  function formesReference(t) {
+    const f = [compact(t)];
+    const tpi = String(t).trim().match(/^(\d{6,})\s*\/\s*\d{1,3}$/);
+    if (tpi) f.push(tpi[1]);
+    return f;
+  }
+
   function filtrer(lignes, q) {
     const res = [];
+    const ref = !q.code && estReference(q.texte) ? formesReference(q.texte) : null;
     lignes.forEach(r => {
       const nom = String(r[0]).replace(/<[^>]*>/g, '').trim();
       const f = decouper(nom);
@@ -442,6 +458,10 @@
       const libelleFiche = String(r[2] || '').replace(/<[^>]*>/g, '');
       if (q.code) {
         if (f.dommage.toUpperCase() !== q.code) return;
+      } else if (ref) {
+        // cherchée dans le nom de la fiche et dans toutes les colonnes (libellé, TPI, pièces, fonctions…)
+        const tout = compact(r.map(c => String(c == null ? '' : c).replace(/<[^>]*>/g, ' ')).join(' '));
+        if (!ref.some(x => tout.includes(x))) return;
       } else {
         const lib = norm(libelleFiche);
         if (!q.mots.every(w => lib.includes(w))) return;
@@ -491,7 +511,7 @@
       <div style="border-top:2px solid #f39200;margin-top:12px;padding-top:10px">
         <div style="font-weight:bold;margin-bottom:6px">Nouvelle recherche (même véhicule)</div>
         <div style="display:flex;gap:6px">
-          <input id="gbs-auto-new" placeholder="code dommage ou libellé, ex. 9450 ou clignotant"
+          <input id="gbs-auto-new" placeholder="code dommage, libellé, n° TPI, réf. pièce, fonction assistée"
             style="flex:1;padding:7px;font-size:14px;border:1px solid #aaa;border-radius:5px">
           <button id="gbs-auto-new-go" style="padding:7px 14px;background:#f39200;color:#fff;border:none;border-radius:5px;font-weight:bold;cursor:pointer">Chercher</button>
         </div>
