@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fiches GBS auto TEST
 // @namespace    gea-garantie
-// @version      3.15
+// @version      3.16
 // @description  Fiches pédagogiques GBS (DG IDEAL) applicables au véhicule : bouton DGI dans ElsaPro et bouton « Chercher la DG IDEAL » du site Team Garantie (Kulanz / CCR).
 // @match        https://grp.volkswagenag.com/elsapro/*
 // @match        https://www.gbs-garantie.fr/*
@@ -242,7 +242,7 @@
     messagePanneau('<b>Fiches GBS</b> – recherche en cours…');
     try {
       const lignes = await chargerLignesGBS();
-      afficherOuPdf(q, lignes, q2 => chercherSurPlace(q2, secours));
+      afficherOuPdf(q, lignes, q2 => chercherSurPlace(q2, secours), secours);
     } catch (err) {
       if (err === 'deconnecte') {
         // pas connecté à GBS : l'onglet GBS va se connecter tout seul via GRP, puis afficher les fiches
@@ -503,7 +503,9 @@
       onload: r => {
         const b = new Uint8Array(r.response || new ArrayBuffer(0));
         const debut = String.fromCharCode.apply(null, b.subarray(0, 1024));
-        if (r.status === 401 || r.status === 403 || /<html|déconnecté|deconnecte/i.test(debut)) return ko('deconnecte');
+        // page HTML au lieu du PDF (403 « déconnecté », renvoi vers la connexion GRP…) = GBS pas connecté
+        const ailleurs = r.finalUrl && !/gbs-garantie\.fr/i.test(r.finalUrl);
+        if (r.status === 401 || r.status === 403 || ailleurs || (debut.indexOf('%PDF') < 0 && /<(!doctype|html|head|body)|déconnecté|deconnecte/i.test(debut))) return ko('deconnecte');
         if (r.status >= 400 || debut.indexOf('%PDF') < 0) return ko('format');
         ok(b);
       },
@@ -523,7 +525,7 @@
     doc.destroy();
     return t;
   }
-  async function afficherOuPdf(q, lignes, relance) {
+  async function afficherOuPdf(q, lignes, relance, secours) {
     const res = filtrer(lignes, q);
     const ref = !q.code && estReference(q.texte) ? formesReference(q.texte) : null;
     if (!ref) { afficher(q, res, relance); return; }
@@ -567,6 +569,13 @@
     await Promise.all([suivant(), suivant(), suivant()]);
     if (nouveaux) ecrireCachePdf();
     if (arret === 'annule') return;
+    if (arret === 'deconnecte' && secours) {
+      // GBS pas connecté : connexion automatique dans l'onglet GBS (via GRP), la recherche y reprend toute seule
+      messagePanneau(`<b>Fiches GBS</b><div style="margin-top:6px">GBS n'est pas connecté : connexion automatique en cours
+        dans l'onglet GBS… La recherche dans les PDF reprendra <b>toute seule</b> une fois connecté.</div>`);
+      secours();
+      return;
+    }
     afficher(q, res.concat(trouves), relance, arret === 'deconnecte'
       ? 'GBS n\'est pas connecté : les PDF n\'ont pas pu être lus. Ouvrez une fiche (la connexion se fait toute seule), puis relancez la recherche.'
       : arret === 'pdfjs' ? 'Lecture des PDF indisponible (module PDF non chargé) : réinstallez DGI.'
