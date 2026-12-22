@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fiches GBS auto (ElsaPro -> GBS)
 // @namespace    gea-garantie
-// @version      3.13
+// @version      3.14
 // @description  Fiches pédagogiques GBS (DG IDEAL) applicables au véhicule : bouton DGI dans ElsaPro et bouton « Chercher la DG IDEAL » du site Team Garantie (Kulanz / CCR).
 // @match        https://grp.volkswagenag.com/elsapro/*
 // @match        https://www.gbs-garantie.fr/*
@@ -19,8 +19,6 @@
 // @grant        GM_xmlhttpRequest
 // @connect      ruizbf96-hash.github.io
 // @connect      www.gbs-garantie.fr
-// @require      https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js
-// @require      https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js
 // @run-at       document-idle
 // @noframes
 // ==/UserScript==
@@ -242,7 +240,7 @@
     messagePanneau('<b>Fiches GBS</b> – recherche en cours…');
     try {
       const lignes = await chargerLignesGBS();
-      afficherOuPdf(q, lignes, q2 => chercherSurPlace(q2, secours));
+      afficher(q, filtrer(lignes, q), q2 => chercherSurPlace(q2, secours));
     } catch (err) {
       if (err === 'deconnecte') {
         // pas connecté à GBS : l'onglet GBS va se connecter tout seul via GRP, puis afficher les fiches
@@ -265,11 +263,11 @@
     if (!v) return;
     const b = document.createElement('button');
     b.id = 'gbs-auto-btn';
-    b.innerHTML = `DGI <span style="font-weight:normal;font-size:10px;opacity:.85">v${VERSION}</span>`;
+    b.innerHTML = `DGI${TEST ? ' TEST' : ''} <span style="font-weight:normal;font-size:10px;opacity:.85">v${VERSION}</span>`;
     b.title = `${v.marques[0]} · modèle ${v.modele} · moteur ${v.moteur} · boîte ${v.boite}`;
     Object.assign(b.style, {
       position: 'fixed', bottom: '20px', right: '20px', zIndex: 2147483647, padding: '10px 16px',
-      background: '#d0021b', color: '#fff', border: 'none', borderRadius: '6px',
+      background: TEST ? '#6a1b9a' : '#d0021b', color: '#fff', border: 'none', borderRadius: '6px',
       font: 'bold 13px Arial', cursor: 'pointer', boxShadow: '0 2px 6px rgba(0,0,0,.3)'
     });
     b.onclick = () => ouvrirSaisie(v);
@@ -280,7 +278,11 @@
 
   // ---------- Mises à jour ----------
   const VERSION = (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) || '?';
-  const SCRIPT_URL = 'https://ruizbf96-hash.github.io/gbs-fiches/gbs-fiches-auto.user.js';
+  // Version TEST (script « … TEST » installé à part, sur les postes de test) : bouton violet « DGI TEST »,
+  // mises à jour depuis le fichier de test, et la version normale se met en pause sur ce poste.
+  const TEST = /\bTEST\b/.test((typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.name) || '');
+  const SCRIPT_URL = TEST ? 'https://ruizbf96-hash.github.io/gbs-fiches/gbs-fiches-test.user.js'
+    : 'https://ruizbf96-hash.github.io/gbs-fiches/gbs-fiches-auto.user.js';
   const plusRecente = (a, b) => { // a > b ?
     const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
     for (let i = 0; i < Math.max(x.length, y.length); i++) {
@@ -428,7 +430,7 @@
     const dt = tbl.DataTable();
     const lignes = JSON.parse(JSON.stringify(dt.rows().data().toArray())).map(x => Array.isArray(x) ? x : Object.values(x));
     if (lignes.length) GM_setValue('gbsLignes', { ts: Date.now(), lignes }); // pour les recherches depuis ElsaPro
-    afficherOuPdf(q, lignes, q2 => chercherGBS(q2));
+    afficher(q, filtrer(lignes, q), q2 => chercherGBS(q2));
     // filtre aussi le tableau du site sur marque + code
     dt.search(q.code ? `${q.marques[0]}-${q.code}-` : `${q.marques[0]}-`).draw();
     return true;
@@ -482,94 +484,7 @@
     return res;
   }
 
-  // ---------- Recherche dans le texte des PDF (référence pièce, fonction assistée…) ----------
-  // Seules les fiches applicables au véhicule (marque, modèle, moteur, boîte) sont lues.
-  // Le texte de chaque PDF est gardé en mémoire (clé : nom + date de MAJ) : la recherche suivante est immédiate.
-  const PDF_CACHE = 'gbsPdfTexte';
-  let cachePdf = null;
-  function lireCachePdf() { return cachePdf || (cachePdf = GM_getValue(PDF_CACHE, {}) || {}); }
-  function ecrireCachePdf() {
-    const c = lireCachePdf(), cles = Object.keys(c);
-    if (cles.length > 4000) cles.sort((a, b) => c[a].ts - c[b].ts).slice(0, cles.length - 4000).forEach(k => delete c[k]);
-    GM_setValue(PDF_CACHE, c);
-  }
-  function telechargerPdf(url) {
-    return new Promise((ok, ko) => GM_xmlhttpRequest({
-      method: 'GET', url, responseType: 'arraybuffer', timeout: 45000,
-      onload: r => {
-        const b = new Uint8Array(r.response || new ArrayBuffer(0));
-        const debut = String.fromCharCode.apply(null, b.subarray(0, 1024));
-        if (r.status === 401 || r.status === 403 || /<html|déconnecté|deconnecte/i.test(debut)) return ko('deconnecte');
-        if (r.status >= 400 || debut.indexOf('%PDF') < 0) return ko('format');
-        ok(b);
-      },
-      onerror: () => ko('reseau'), ontimeout: () => ko('reseau')
-    }));
-  }
-  async function textePdf(octets) {
-    const lib = (typeof pdfjsLib !== 'undefined' && pdfjsLib) || globalThis.pdfjsLib || window.pdfjsLib;
-    if (!lib) throw 'pdfjs';
-    const doc = await lib.getDocument({ data: octets, isEvalSupported: false, disableFontFace: true, useSystemFonts: false }).promise;
-    let t = '';
-    for (let i = 1; i <= doc.numPages; i++) {
-      const page = await doc.getPage(i);
-      const c = await page.getTextContent();
-      t += c.items.map(x => x.str).join(' ') + ' ';
-    }
-    doc.destroy();
-    return t;
-  }
-  async function afficherOuPdf(q, lignes, relance) {
-    const res = filtrer(lignes, q);
-    const ref = !q.code && estReference(q.texte) ? formesReference(q.texte) : null;
-    if (!ref) { afficher(q, res, relance); return; }
-    // fiches applicables au véhicule, quel que soit le code dommage, pas déjà trouvées par leur nom
-    const dejaVu = new Set(res.map(x => x.nom));
-    const candidats = filtrer(lignes, Object.assign({}, q, { code: '', texte: '', mots: [] })).filter(x => !dejaVu.has(x.nom));
-    const cache = lireCachePdf();
-    const trouves = [];
-    let fait = 0, nonLus = 0, arret = '', nouveaux = 0;
-    const panneau = messagePanneau(`<b>Fiches GBS</b> – recherche de <b>« ${String(q.texte).replace(/[&<>"]/g, '')} »</b>
-      dans les PDF des fiches du véhicule…<div style="margin-top:8px;background:#eee;border-radius:4px;height:10px">
-      <div id="gbs-auto-pdf-barre" style="height:10px;width:0;background:#f39200;border-radius:4px"></div></div>
-      <div id="gbs-auto-pdf-n" style="margin-top:4px;font-size:12px;color:#555">0 / ${candidats.length} fiches</div>`);
-    const maj = () => {
-      const b = document.getElementById('gbs-auto-pdf-barre'), n = document.getElementById('gbs-auto-pdf-n');
-      if (b) b.style.width = Math.round(100 * fait / Math.max(1, candidats.length)) + '%';
-      if (n) n.textContent = `${fait} / ${candidats.length} fiches · ${trouves.length} trouvée(s)`;
-    };
-    let i = 0;
-    const suivant = async () => {
-      while (i < candidats.length && !arret) {
-        if (!document.body.contains(panneau)) { arret = 'annule'; break; } // fermé par l'utilisateur
-        const x = candidats[i++];
-        const cle = x.nom + '|' + x.maj;
-        let txt = cache[cle] && cache[cle].t;
-        if (txt == null) {
-          try {
-            txt = compact(await textePdf(await telechargerPdf(x.lien)));
-            cache[cle] = { t: txt, ts: Date.now() };
-            if (++nouveaux % 10 === 0) ecrireCachePdf();
-          } catch (e) {
-            if (e === 'deconnecte' || e === 'pdfjs') { arret = e; break; }
-            console.warn('[DGI] PDF illisible', x.nom, e);
-            nonLus++; txt = '';
-          }
-        }
-        if (txt && ref.some(r => txt.includes(r))) trouves.push(Object.assign({}, x, { pdf: true }));
-        fait++; maj();
-      }
-    };
-    await Promise.all([suivant(), suivant(), suivant()]);
-    if (nouveaux) ecrireCachePdf();
-    if (arret === 'annule') return;
-    afficher(q, res.concat(trouves), relance, arret === 'deconnecte'
-      ? 'GBS n\'est pas connecté : les PDF n\'ont pas pu être lus. Ouvrez une fiche (la connexion se fait toute seule), puis relancez la recherche.'
-      : arret === 'pdfjs' ? 'Lecture des PDF indisponible (module PDF non chargé) : réinstallez DGI.'
-      : (nonLus ? nonLus + ' PDF illisible(s).' : `Recherche faite dans le texte des ${candidats.length} fiches du véhicule.`));
-  }
-
-  function afficher(q, res, relance, note) {
+  function afficher(q, res, relance) {
     document.getElementById('gbs-auto-panel')?.remove();
     const d = document.createElement('div');
     d.id = 'gbs-auto-panel';
@@ -589,11 +504,10 @@
         <span id="gbs-auto-close" style="cursor:pointer;font-size:18px">✕</span>
       </div>
       <div style="color:#555;margin:4px 0 10px">${esc(q.libelle)} · modèle <b>${esc(q.modele)}</b> · moteur <b>${esc(q.moteur)}</b> · boîte <b>${esc(q.boite)}</b></div>
-      ${note ? `<div style="padding:6px 10px;margin-bottom:6px;background:#eef5ff;font-size:12px">${esc(note)}</div>` : ''}
       ${res.length ? '' : '<div style="padding:10px;background:#fff3e0">Aucune fiche applicable trouvée.</div>'}
       ${res.map(x => `
         <div style="border-top:1px solid #eee;padding:8px 0">
-          <a href="${esc(x.lien)}" target="_blank" data-fiche="1" style="font-weight:bold;color:#0a4b9c">${esc(x.nom)}</a>${x.pdf ? ' <span style="font-size:11px;background:#e6f4ea;color:#137333;padding:1px 6px;border-radius:8px">trouvée dans le PDF</span>' : ''}
+          <a href="${esc(x.lien)}" target="_blank" data-fiche="1" style="font-weight:bold;color:#0a4b9c">${esc(x.nom)}</a>
           <div style="color:#333"><b>${esc(x.f.dommage)}</b> – ${esc(x.libelle)}</div>
           <div style="color:#777;font-size:12px">À vérifier : ${esc(restr(x.f))} · MAJ ${esc(x.maj)}</div>
         </div>`).join('')}
@@ -874,6 +788,18 @@
   }
 
   // ---------- Démarrage ----------
+  if (TEST) {
+    document.documentElement.setAttribute('data-dgi-test', VERSION);
+    demarrer();
+  } else {
+    // si la version TEST est installée et active sur ce poste, la version normale ne fait rien
+    setTimeout(() => {
+      if (document.documentElement.hasAttribute('data-dgi-test')) { console.info('[DGI] version TEST active : version normale en pause'); return; }
+      demarrer();
+    }, 600);
+  }
+
+  function demarrer() {
   if (location.host.includes('gbs-garantie.fr')) {
     indicateur();
     // Après la connexion GRP, GBS peut revenir sur une autre page : on propose d'aller aux fiches (sans forcer)
@@ -1034,5 +960,6 @@
   } else {
     // ElsaPro recharge souvent son contenu : on revérifie régulièrement
     setInterval(boutonElsa, 1500);
+  }
   }
 })();
