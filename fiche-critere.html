@@ -34,13 +34,9 @@
   .astuce { background: #eef3fb; border-left: 4px solid #1b4a8a; padding: 10px 14px; border-radius: 6px; font-size: 14px; margin: 12px 0 4px; }
   .bas { text-align: center; font-size: 12px; color: #999; margin: 10px 0 30px; }
   .bas a { color: #777; }
+  .gros.rouge { background: #d0021b; font-size: 20px; padding: 16px 28px; box-shadow: 0 4px 12px rgba(208,2,27,.35); }
+  .gros.rouge:hover { background: #a80016; }
   [hidden] { display: none !important; }
-  .installer-bouton > summary { background: #d0021b; color: #fff; font-size: 21px; padding: 16px 20px; border-radius: 10px; box-shadow: 0 4px 12px rgba(208,2,27,.35); }
-  .installer-bouton > summary:hover { background: #a80016; }
-  .installer-bouton > summary small { font-size: 14px; font-weight: normal; }
-  .installer-bouton[open] { border: 3px solid #d0021b; border-radius: 12px; padding: 0 14px 10px; }
-  .installer-bouton[open] > summary { margin: 0 -14px; border-radius: 8px 8px 0 0; box-shadow: none; }
-  .installer-bouton .gros { background: #d0021b; }
   h3 { font-size: 16px; margin: 18px 0 6px; color: #1b4a8a; }
   summary { cursor: pointer; color: #1b4a8a; font-weight: bold; }
   .mini { display: inline-block; background: #1b4a8a; color: #fff; font: bold 12px "Segoe UI", Arial, sans-serif; padding: 2px 10px; border: 1px solid #a0bee6; white-space: nowrap; }
@@ -64,53 +60,42 @@
     <div id="fc-zone"></div>
   </div>
 
-  <div class="carte" id="installer" hidden>
-    <h2>Installer le script « Fiche critère » sur ce poste</h2>
-    <ol>
-      <li><b>Tampermonkey</b> doit être installé et autorisé dans ce navigateur. Le bouton <b>DGI</b> marche déjà ? Alors c'est fait.
-        Sinon, suivez le <a href="index.html" target="_blank">guide d'installation DGI</a> jusqu'à l'étape « Autorisez Tampermonkey », puis revenez ici.</li>
-      <li>Cliquez sur ce bouton : <a class="gros" id="lien-script" href="fiche-critere.user.js">⬇ Installer « Fiche critère »</a><br>
-        Un onglet Tampermonkey s'ouvre : cliquez sur <b>« Installer »</b>, puis fermez cet onglet.</li>
-      <li>Revenez ici et appuyez sur <span class="touche">F5</span>.</li>
-    </ol>
-    <div class="astuce">La première recherche, Tampermonkey peut demander l'accès à <b>gbs-garantie.fr</b> : choisissez <b>« Toujours autoriser »</b>.</div>
+  <div class="carte" id="installation">
+    <h2>Installation <small style="font-weight:normal;font-size:13px;color:#777">(une seule fois par poste)</small></h2>
+
+    <h3><span id="ok1"></span>Étape 1 : le script dans le navigateur</h3>
+    <div id="installer" hidden>
+      <a class="gros rouge" id="lien-script" href="fiche-critere.user.js">⬇ INSTALLER LE SCRIPT</a>
+      <p style="margin:4px 0">Cliquez sur <b>« Installer »</b> dans l'onglet qui s'ouvre, fermez-le, puis appuyez sur <span class="touche">F5</span> ici.</p>
+      <p class="aide">Le clic affiche du texte au lieu d'un bouton « Installer » ? Il manque Tampermonkey :
+        <a href="index.html" target="_blank">suivez ce guide</a> jusqu'à « Autorisez Tampermonkey », puis revenez.</p>
+    </div>
+
+    <h3><span id="ok2"></span>Étape 2 : le bouton sur SAGA</h3>
+    <div id="bouton-a-faire">
+      <a class="gros rouge" id="lien-bouton" href="installer-bouton-saga.cmd" download="installer-bouton-saga.cmd">⬇ INSTALLATION DU BOUTON</a>
+      <p style="margin:4px 0">Puis <b>ouvrez le fichier téléchargé</b> (double-clic). C'est tout : le bouton et le raccourci
+        <span class="touche">Ctrl</span>+<span class="touche">Alt</span>+<span class="touche">F</span> s'installent seuls.</p>
+      <p class="aide">Si une alerte apparaît : dans le navigateur <b>« Conserver »</b> ; dans Windows <b>« Informations complémentaires »</b> →
+        <b>« Exécuter quand même »</b> (ou <b>« Exécuter »</b>).</p>
+    </div>
+    <div id="bouton-fait" hidden><span class="etat"><span class="ok">Bouton installé.</span> <a href="#" id="reinstaller">Réinstaller</a></span></div>
   </div>
 
   <div class="carte" id="saga">
     <h2>Depuis SAGA/2</h2>
-    <p style="margin-top:0">SAGA/2 est une application Java : on ne peut rien ajouter à l'intérieur. Deux solutions, au choix :</p>
-
-    <h3>1. Bouton permanent sur la fenêtre SAGA (Windows)</h3>
-    <p style="margin-top:0">Un petit programme affiche le bouton <span class="mini">Fiche critère · Circulaire</span> en haut de la fenêtre SAGA/2,
-      à côté des boutons Réduire / Fermer, dès que SAGA est au premier plan. Dans l'onglet <b>Critères</b>, cliquez sur la ligne du critère,
-      puis sur le bouton : cette page s'ouvre et affiche la fiche. Sans ligne sélectionnée, la page s'ouvre pour chercher une circulaire.</p>
-    <details class="installer-bouton">
-      <summary>INSTALLATION DU BOUTON <small>(une seule fois, 1 minute) : cliquez ici</small></summary>
-      <ol>
-        <li><a class="gros" href="bouton-saga.ps1" download="bouton-saga.ps1">⬇ Télécharger bouton-saga.ps1</a><br>
-          Si le navigateur avertit que le fichier peut être dangereux, choisissez <b>« Conserver »</b>.</li>
-        <li>Dans le dossier <b>Téléchargements</b> : clic droit sur <b>bouton-saga.ps1</b> → <b>« Exécuter avec PowerShell »</b>
-          (Windows 11 : d'abord <b>« Afficher d'autres options »</b>).</li>
-        <li>Si une fenêtre bleue demande <b>« Modification de la stratégie d'exécution »</b>, tapez <span class="touche">O</span> puis <span class="touche">Entrée</span>.</li>
-        <li>Un message confirme l'installation. Le bouton démarre ensuite tout seul avec Windows.</li>
-      </ol>
-      <div class="astuce">Le bouton se déplace en le faisant glisser. <b>Clic droit</b> sur le bouton : recherche sans ligne SAGA, remettre le bouton à sa place,
-        mise à jour (un point orange l'annonce), désinstaller.<br>
-        Rien ne se passe, ou une fenêtre rouge s'ouvre et se ferme ? Le service informatique bloque probablement ce type de programme :
-        utilisez le raccourci clavier ci-dessous.</div>
-      <details>
-        <summary>Autre façon d'installer : commande Windows + R</summary>
-        <p>Appuyez sur <span class="touche">⊞ Windows</span>+<span class="touche">R</span> (ou ouvrez une fenêtre <b>PowerShell</b>), collez cette commande, puis <span class="touche">Entrée</span> :</p>
-        <pre class="cmd" id="commande">powershell -NoProfile -ExecutionPolicy Bypass -Command "iwr https://ruizbf96-hash.github.io/gbs-fiches/bouton-saga.ps1 -UseBasicParsing -OutFile ([IO.Path]::GetTempPath()+'bouton-saga.ps1'); &amp; ([IO.Path]::GetTempPath()+'bouton-saga.ps1')"</pre>
-        <button class="blanc" id="copier-commande" style="font-size:14px;padding:4px 10px">Copier la commande</button>
-      </details>
-    </details>
-
-    <h3>2. Raccourci clavier <span class="touche">Ctrl</span>+<span class="touche">Alt</span>+<span class="touche">F</span></h3>
-    <p style="margin-top:0">Sans rien installer : copiez la ligne du critère dans SAGA, appuyez sur
-      <span class="touche">Ctrl</span>+<span class="touche">Alt</span>+<span class="touche">F</span>, et la fiche s'affiche ici.</p>
+    <p style="margin-top:0">Le bouton <span class="mini">Fiche critère · Circulaire</span> s'affiche en haut de la fenêtre SAGA/2 dès que SAGA est au premier plan.
+      On peut le faire glisser ; un clic droit donne les options (mise à jour, désinstaller).</p>
     <details>
-      <summary>Créer le raccourci (une seule fois, 1 minute)</summary>
+      <summary>L'installation du bouton ne marche pas ?</summary>
+      <p>Autre méthode : appuyez sur <span class="touche">⊞ Windows</span>+<span class="touche">R</span>, collez cette commande, puis <span class="touche">Entrée</span> :</p>
+        <pre class="cmd" id="commande">powershell -NoProfile -ExecutionPolicy Bypass -Command "iwr https://ruizbf96-hash.github.io/gbs-fiches/bouton-saga.ps1 -UseBasicParsing -OutFile ([IO.Path]::GetTempPath()+'bouton-saga.ps1'); &amp; ([IO.Path]::GetTempPath()+'bouton-saga.ps1')"</pre>
+      <button class="blanc" id="copier-commande" style="font-size:14px;padding:4px 10px">Copier la commande</button>
+      <p>Fichier seul : <a href="bouton-saga.ps1" download="bouton-saga.ps1">bouton-saga.ps1</a> (clic droit → « Exécuter avec PowerShell »).</p>
+      <p>Toujours rien ? Le service informatique bloque sans doute ce type de programme : utilisez le raccourci clavier.</p>
+    </details>
+    <details style="margin-top:8px">
+      <summary>Créer le raccourci Ctrl+Alt+F à la main</summary>
       <ol>
         <li>Sur le <b>Bureau</b> Windows : clic droit dans un espace vide → <b>Nouveau</b> → <b>Raccourci</b>.</li>
         <li>Dans « Entrez l'emplacement de l'élément », collez l'adresse de cette page :
@@ -216,6 +201,22 @@
   });
   window.addEventListener('focus', function () { if (versionScript()) lirePressePapiers(true); });
 
+  // le programme ouvre la page avec ?bouton=1 une fois installé : on s'en souvient sur ce poste
+  function etatBouton() {
+    var fait = false;
+    try {
+      if (new URLSearchParams(location.search).get('bouton') === '1') localStorage.setItem('fcBouton', '1');
+      fait = localStorage.getItem('fcBouton') === '1';
+    } catch (e) { /* stockage refusé */ }
+    document.getElementById('bouton-a-faire').hidden = fait;
+    document.getElementById('bouton-fait').hidden = !fait;
+    document.getElementById('ok2').textContent = fait ? '✅ ' : '';
+  }
+  etatBouton();
+  document.getElementById('reinstaller').onclick = function (e) {
+    e.preventDefault();
+    document.getElementById('bouton-a-faire').hidden = false;
+  };
   document.getElementById('copier-commande').onclick = function () {
     var b = this;
     navigator.clipboard.writeText(document.getElementById('commande').textContent).then(function () { b.textContent = 'Commande copiée ✓'; });
@@ -243,12 +244,14 @@
       etat.innerHTML = '<span class="ko">Script « Fiche critère » non installé dans ce navigateur</span>';
       document.getElementById('installer').hidden = false;
     }
+    document.getElementById('ok1').textContent = v ? '✅ ' : '';
     var h = '';
     try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { h = location.hash.slice(1); }
     // ouverte par le bouton SAGA : ?q=CODE, ou ?saga=vide quand aucune ligne n'a été copiée
     var param = new URLSearchParams(location.search);
     if (!h) h = param.get('q') || '';
     if (h) chercher(lireSaisie(h));
+    else if (param.get('bouton') === '1') dire('✅ <b>Le bouton est installé.</b> Ouvrez SAGA/2 : il apparaît en haut de la fenêtre.');
     else if (param.get('saga') === 'vide') {
       dire('Aucune ligne n\'a été copiée dans SAGA. Pour une <b>fiche critère</b> : onglet <b>Critères</b>, cliquez sur la ligne du critère puis à nouveau sur le bouton. '
         + 'Pour une <b>circulaire</b> : tapez son n° ou des mots ci-dessus.');

@@ -5,6 +5,7 @@
 # sélectionnée dans SAGA (Ctrl+C) et ouvre la page « Fiche critère » dans le navigateur avec le code trouvé.
 #
 # Installation : clic droit sur ce fichier -> « Exécuter avec PowerShell ».
+#   (ou, plus simple : double-clic sur installer-bouton-saga.cmd, qui le fait tout seul)
 #   Le fichier est copié dans %LOCALAPPDATA%\BoutonSAGA et démarre ensuite tout seul avec Windows.
 # Désinstallation : clic droit sur le bouton -> « Désinstaller le bouton ».
 
@@ -17,6 +18,7 @@ $Dossier = Join-Path $env:LOCALAPPDATA 'BoutonSAGA'
 $Cible = Join-Path $Dossier 'bouton-saga.ps1'
 $Raccourci = Join-Path ([Environment]::GetFolderPath('Startup')) 'Bouton SAGA.lnk'
 $Registre = 'HKCU:\Software\BoutonSAGA'
+$RaccourciBureau = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Fiche critère.lnk'
 $PowerShellExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -257,12 +259,21 @@ function Installer {
         $l.WindowStyle = 7
         $l.Description = 'Bouton Fiche critère / Circulaire sur SAGA/2'
         $l.Save()
+        # raccourci clavier Ctrl+Alt+F sur le Bureau (seconde façon d'ouvrir la fiche)
+        try {
+            $r = $ws.CreateShortcut($RaccourciBureau)
+            $r.TargetPath = Join-Path $env:SystemRoot 'explorer.exe'
+            $r.Arguments = $Page
+            $r.Hotkey = 'CTRL+ALT+F'
+            $r.Save()
+        } catch { Journal "raccourci Bureau : $($_.Exception.Message)" }
         Lancer-Agent
         Journal "installé v$Version"
         Message ("Le bouton « $Libelle » est installé (v$Version).`n`n" +
             "Il s'affiche en haut de la fenêtre SAGA/2 quand SAGA est au premier plan, et démarre tout seul avec Windows.`n`n" +
             "Dans SAGA (onglet Critères) : cliquez sur la ligne du critère, puis sur le bouton.`n" +
             "Vous pouvez le faire glisser pour le placer ailleurs. Clic droit : options.")
+        try { Start-Process ($Page + '?bouton=1') } catch { Journal "page : $($_.Exception.Message)" }
     } catch {
         Journal "installation impossible : $($_.Exception.Message)"
         Message ("Installation impossible : $($_.Exception.Message)`n`n" +
@@ -276,6 +287,7 @@ function Desinstaller([bool]$demander = $true) {
         if ($r -ne 'Yes') { return $false }
     }
     try { Remove-Item -LiteralPath $Raccourci -Force -ErrorAction SilentlyContinue } catch { }
+    try { Remove-Item -LiteralPath $RaccourciBureau -Force -ErrorAction SilentlyContinue } catch { }
     try { Remove-Item -Path $Registre -Recurse -Force -ErrorAction SilentlyContinue } catch { }
     return $true
 }
