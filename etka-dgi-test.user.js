@@ -2,13 +2,17 @@
 // @name         DGI ETKA web TEST
 // @namespace    gea-garantie
 // @version      1.1
-// @description  Bouton DGI dans ETKAweb : lit le véhicule, cherche les fiches DG IDEAL par référence pièce ou libellé, et signale « DGI disponible » au clic sur une référence.
+// @description  Bouton DGI dans ETKAweb : même fonctionnement que le bouton DGI d'ElsaPro.
 // @match        https://www.etka.com/etkaweb/*
 // @match        https://www.gbs-garantie.fr/worksheets*
+// @updateURL    https://ruizbf96-hash.github.io/gbs-fiches/etka-dgi-test.user.js
+// @downloadURL  https://ruizbf96-hash.github.io/gbs-fiches/etka-dgi-test.user.js
 // @grant        GM_setValue
 // @grant        GM_getValue
+// @grant        GM_deleteValue
 // @grant        unsafeWindow
 // @grant        GM_xmlhttpRequest
+// @connect      ruizbf96-hash.github.io
 // @connect      www.gbs-garantie.fr
 // @require      https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js
 // @require      https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js
@@ -16,38 +20,15 @@
 // @noframes
 // ==/UserScript==
 
-// Même principe que le bouton DGI d'ElsaPro : le code est copié de gbs-fiches-auto.user.js (3.15), qui n'est pas modifié.
 (function () {
   'use strict';
 
   const GBS_URL = 'https://www.gbs-garantie.fr/worksheets';
-  const VERSION = '1.1';
-  document.documentElement.setAttribute('data-dgi-etka-test', VERSION);
+  const GRP_URL = 'https://grp.global.volkswagenag.com/gui/eu-west-1/';
+  // page « Portail GBS » du portail GRP (bouton « Open »)
+  const GRP_GBS_URL = 'https://grp.global.volkswagenag.com/gui/eu-west-1/application/838';
+  // Avec des @grant, le script tourne dans un bac à sable : le jQuery de la page n'est visible que via unsafeWindow
   const PAGE = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
-
-  // ---------- Page des fiches GBS : mémoriser la liste ----------
-  if (location.host === 'www.gbs-garantie.fr') {
-    let tours = 0;
-    const memo = setInterval(() => {
-      const $ = PAGE.jQuery;
-      const tbl = $ && $('table.dataTable');
-      if (tbl && tbl.length && $.fn.dataTable.isDataTable(tbl[0])) {
-        const dt = tbl.DataTable();
-        const lignes = JSON.parse(JSON.stringify(dt.rows().data().toArray()))
-          .map(x => Array.isArray(x) ? x : Object.values(x));
-        if (lignes.length) {
-          clearInterval(memo);
-          GM_setValue('gbsLignes', { ts: Date.now(), lignes });
-          try {
-            const a = dt.ajax && dt.ajax.url && dt.ajax.url();
-            if (a && typeof a === 'string') GM_setValue('gbsAjax', new URL(a, location.href).href);
-          } catch (e) { /* pas de source de données séparée */ }
-        }
-      }
-      if (++tours > 60) clearInterval(memo);
-    }, 1000);
-    return;
-  }
 
   // ---------- ETKAweb : lecture du véhicule ----------
   // ETKAweb est construit en « shadow DOM » : il faut descendre dans chaque composant
@@ -122,7 +103,6 @@
     box.innerHTML = `
       <div style="font-weight:bold;margin-bottom:4px">Code dommage, libellé ou référence</div>
       <div id="gbs-auto-veh" style="color:#555;font-size:12px;margin-bottom:8px"></div>
-      <div id="gbs-auto-fiche" style="font-size:12px;margin-bottom:8px"></div>
       <input id="gbs-auto-input" placeholder="ex. 9450, clignotant, 2074137/11, 0P2121014M"
         style="width:100%;box-sizing:border-box;padding:7px;font-size:14px;border:1px solid #aaa;border-radius:5px">
       <div style="display:flex;gap:6px;margin-top:8px">
@@ -131,17 +111,6 @@
       </div>`;
     box.querySelector('#gbs-auto-veh').textContent =
       `${veh.libelle} – ${veh.modele} / ${veh.moteur} / ${veh.boite}`;
-    const fiche = box.querySelector('#gbs-auto-fiche');
-    [['vin', 'N° de châssis'], ...PANNEAU].forEach(([k, titre]) => {
-      const valeur = k === 'vin' ? veh.vin : veh.panneau[k];
-      if (!valeur) return;
-      const l = document.createElement('div');
-      l.textContent = titre.replace('Code d\'identification ', 'Code ') + ' : ' + valeur;
-      fiche.appendChild(l);
-    });
-    if (!veh.moteur) fiche.append('Moteur et boîte : ouvrez « Véhicule actif » puis recliquez sur DGI.');
-    // les frappes ne doivent pas déclencher les raccourcis d'ETKA
-    ['keydown', 'keyup', 'keypress'].forEach(t => box.addEventListener(t, e => e.stopPropagation()));
     document.body.appendChild(box);
     const input = box.querySelector('#gbs-auto-input');
     const go = () => {
@@ -166,6 +135,7 @@
     setTimeout(() => input.focus(), 50);
   }
 
+  // Ouvre GBS dans un onglet (ancien fonctionnement, utilisé en secours)
   function ouvrirGBS(p) {
     // gardé de côté au cas où GBS passe d'abord par la connexion GRP (l'adresse est alors perdue)
     GM_setValue('gbsRequete', { params: p.toString(), ts: Date.now() });
@@ -176,6 +146,7 @@
     if (!w) alert('Le navigateur a bloqué l\'ouverture de GBS : autorisez les pop-ups pour ce site (icône à droite de la barre d\'adresse).');
   }
 
+  // ---------- Recherche sans quitter ElsaPro ----------
   // La liste des fiches est lue en arrière-plan avec la session GBS du navigateur, puis gardée 30 min.
   let lignesGBS = null, lignesTs = 0;
   function requeteGBS(url) {
@@ -229,7 +200,6 @@
     lignesGBS = lignes; lignesTs = Date.now();
     GM_setValue('gbsLignes', { ts: Date.now(), lignes });
   }
-
   function messagePanneau(html) {
     document.getElementById('gbs-auto-panel')?.remove();
     const d = document.createElement('div');
@@ -271,17 +241,148 @@
     if (!v) return;
     const b = document.createElement('button');
     b.id = 'gbs-auto-btn';
-    b.innerHTML = `DGI TEST <span style="font-weight:normal;font-size:10px;opacity:.85">v${VERSION}</span>`;
+    b.innerHTML = `DGI${TEST ? ' TEST' : ''} <span style="font-weight:normal;font-size:10px;opacity:.85">v${VERSION}</span>`;
     b.title = `${v.marques[0]} · modèle ${v.modele} · moteur ${v.moteur} · boîte ${v.boite}`;
     Object.assign(b.style, {
       position: 'fixed', bottom: '90px', right: '20px', zIndex: 2147483647, padding: '10px 16px',
-      background: '#6a1b9a', color: '#fff', border: 'none', borderRadius: '6px',
+      background: TEST ? '#6a1b9a' : '#d0021b', color: '#fff', border: 'none', borderRadius: '6px',
       font: 'bold 13px Arial', cursor: 'pointer', boxShadow: '0 2px 6px rgba(0,0,0,.3)'
     });
     b.onclick = () => ouvrirSaisie(v);
     document.body.appendChild(b);
+    confirmerMaj();
+    verifierMaj();
   }
 
+  // ---------- Mises à jour ----------
+  const VERSION = (typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.version) || '?';
+  // Version TEST (script « … TEST » installé à part, sur les postes de test) : bouton violet « DGI TEST »,
+  // mises à jour depuis le fichier de test, et la version normale se met en pause sur ce poste.
+  const TEST = /\bTEST\b/.test((typeof GM_info !== 'undefined' && GM_info.script && GM_info.script.name) || '');
+  const SCRIPT_URL = TEST ? 'https://ruizbf96-hash.github.io/gbs-fiches/etka-dgi-test.user.js'
+    : 'https://ruizbf96-hash.github.io/gbs-fiches/etka-dgi.user.js';
+  const plusRecente = (a, b) => { // a > b ?
+    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let i = 0; i < Math.max(x.length, y.length); i++) {
+      if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+    }
+    return false;
+  };
+  function verifierMaj() {
+    const cache = GM_getValue('gbsMaj', null);
+    // au plus une vérification toutes les 5 minutes (on garde la dernière réponse entre-temps)
+    if (cache && Date.now() - cache.ts < 5 * 60 * 1000) { signalerMaj(cache.v); return; }
+    if (typeof GM_xmlhttpRequest === 'undefined') return;
+    GM_xmlhttpRequest({
+      method: 'GET', url: `${SCRIPT_URL}?t=${Date.now()}`, timeout: 10000,
+      headers: { 'Cache-Control': 'no-cache' },
+      onload: r => {
+        const m = (r.responseText || '').match(/@version\s+(\S+)/);
+        if (!m) return;
+        GM_setValue('gbsMaj', { v: m[1], ts: Date.now() });
+        signalerMaj(m[1]);
+      }
+    });
+  }
+  // Après « Mettre à jour » : la nouvelle version ne s'applique qu'après un rafraîchissement de la page
+  function popupF5(auto) {
+    document.getElementById('gbs-auto-f5')?.remove();
+    const d = document.createElement('div');
+    d.id = 'gbs-auto-f5';
+    Object.assign(d.style, {
+      position: 'fixed', bottom: '70px', right: '20px', width: '300px', zIndex: 2147483647, background: '#fff',
+      border: '3px solid #d0021b', borderRadius: '10px', padding: '12px', font: '13px Arial',
+      boxShadow: '0 6px 24px rgba(0,0,0,.35)'
+    });
+    d.innerHTML = auto
+      ? `<div style="font-weight:bold;font-size:14px;margin-bottom:4px">Mise à jour</div>
+        <div style="margin-bottom:10px">La page se rafraîchit dans <b id="gbs-auto-f5-n">5</b> s pour activer la nouvelle version.</div>`
+      : `<div style="font-weight:bold;font-size:14px;margin-bottom:4px">Dernière étape</div>
+        <div style="margin-bottom:10px">Cliquez sur <b>« Mettre à jour »</b> dans l'onglet Tampermonkey, puis revenez ici :
+        la page se rafraîchira toute seule.</div>`;
+    let compte = null;
+    if (auto) {
+      let n = 5;
+      compte = setInterval(() => {
+        n--;
+        const el = document.getElementById('gbs-auto-f5-n');
+        if (el) el.textContent = n;
+        if (n <= 0) { clearInterval(compte); location.reload(); }
+      }, 1000);
+    }
+    const b = document.createElement('button');
+    b.textContent = auto ? 'Maintenant' : 'Rafraîchir la page (F5)';
+    Object.assign(b.style, { padding: '7px 12px', background: '#d0021b', color: '#fff', border: 'none',
+      borderRadius: '5px', fontWeight: 'bold', cursor: 'pointer', marginRight: '6px' });
+    b.onclick = () => location.reload();
+    const x = document.createElement('button');
+    x.textContent = auto ? 'Annuler' : 'Fermer';
+    Object.assign(x.style, { padding: '7px 12px', background: '#fff', border: '1px solid #aaa', borderRadius: '5px', cursor: 'pointer' });
+    x.onclick = () => { if (compte) clearInterval(compte); d.remove(); };
+    d.append(b, x);
+    document.body.appendChild(d);
+  }
+  // Une fois la page rafraîchie avec la nouvelle version : confirmation
+  function confirmerMaj() {
+    const avant = GM_getValue('gbsVersionVue', '');
+    GM_setValue('gbsVersionVue', VERSION);
+    if (!avant || !plusRecente(VERSION, avant)) return;
+    const d = document.createElement('div');
+    Object.assign(d.style, {
+      position: 'fixed', bottom: '70px', right: '20px', zIndex: 2147483647, background: '#eef8ee',
+      border: '3px solid #2e8b3a', borderRadius: '10px', padding: '10px 14px', font: 'bold 13px Arial',
+      boxShadow: '0 6px 24px rgba(0,0,0,.25)'
+    });
+    d.textContent = `✓ DGI mis à jour en version ${VERSION}`;
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 6000);
+  }
+
+  function signalerMaj(enLigne) {
+    if (!plusRecente(enLigne, VERSION)) return;
+    const b = document.getElementById('gbs-auto-btn');
+    if (b && !b.dataset.maj) {
+      b.dataset.maj = '1';
+      b.innerHTML += ' <span title="Mise à jour disponible">⬆</span>';
+      b.style.outline = '3px solid #ffd400';
+    }
+    // pop-up, sauf si « Plus tard » il y a moins de 4 h
+    if (Date.now() - GM_getValue('gbsMajPlusTard', 0) < 4 * 60 * 60 * 1000) return;
+    if (document.getElementById('gbs-auto-maj')) return;
+    const d = document.createElement('div');
+    d.id = 'gbs-auto-maj';
+    Object.assign(d.style, {
+      position: 'fixed', bottom: '70px', right: '20px', width: '300px', zIndex: 2147483647, background: '#fff',
+      border: '3px solid #d0021b', borderRadius: '10px', padding: '12px', font: '13px Arial',
+      boxShadow: '0 6px 24px rgba(0,0,0,.35)'
+    });
+    d.innerHTML = `<div style="font-weight:bold;font-size:14px;margin-bottom:4px">Mise à jour DGI disponible</div>
+      <div style="margin-bottom:10px">Nouvelle version <b>${enLigne}</b> (vous avez la ${VERSION}).<br>
+      Cliquez sur « Mettre à jour », puis sur <b>« Mettre à jour »</b> dans l'onglet Tampermonkey : la page se rafraîchira toute seule.</div>`;
+    const ok = document.createElement('button');
+    ok.textContent = 'Mettre à jour';
+    Object.assign(ok.style, { padding: '7px 12px', background: '#d0021b', color: '#fff', border: 'none',
+      borderRadius: '5px', fontWeight: 'bold', cursor: 'pointer', marginRight: '6px' });
+    ok.onclick = () => {
+      // « ?v=… » : évite de recevoir une ancienne copie du script gardée en cache
+      window.open(`${SCRIPT_URL}?v=${encodeURIComponent(enLigne)}-${Date.now()}`, '_blank');
+      d.remove();
+      popupF5();
+      // au retour sur l'onglet ElsaPro (après l'installation dans Tampermonkey) : rafraîchissement automatique
+      const retour = () => { if (document.visibilityState === 'visible') { popupF5(true); document.removeEventListener('visibilitychange', retour); } };
+      document.addEventListener('visibilitychange', retour);
+    };
+    const tard = document.createElement('button');
+    tard.textContent = 'Plus tard';
+    Object.assign(tard.style, { padding: '7px 12px', background: '#fff', border: '1px solid #aaa',
+      borderRadius: '5px', cursor: 'pointer' });
+    tard.onclick = () => { GM_setValue('gbsMajPlusTard', Date.now()); d.remove(); };
+    d.append(ok, tard);
+    document.body.appendChild(d);
+  }
+
+  // ---------- Partie 2 : GBS ----------
+  // Nom : MARQUE-DOMMAGE-MODELE-MOTEUR-AVARIE-REPARATION-EMPLACEMENT-TPI-BOITE[-suffixe]
   function decouper(nom) {
     const f = nom.replace(/\.pdf$/i, '').split('-');
     return {
@@ -298,6 +399,19 @@
     const f = String(champFiche || '').toUpperCase().slice(0, 2);
     const m = String(q.modele || q.modeleVin || '').toUpperCase().slice(0, 2);
     return !f || !m || f === m;
+  }
+
+  function chercherGBS(q) {
+    const $ = PAGE.jQuery;
+    const tbl = $ && $('table.dataTable');
+    if (!tbl || !tbl.length || !$.fn.dataTable.isDataTable(tbl[0])) return false;
+    const dt = tbl.DataTable();
+    const lignes = JSON.parse(JSON.stringify(dt.rows().data().toArray())).map(x => Array.isArray(x) ? x : Object.values(x));
+    if (lignes.length) GM_setValue('gbsLignes', { ts: Date.now(), lignes }); // pour les recherches depuis ElsaPro
+    afficherOuPdf(q, lignes, q2 => chercherGBS(q2));
+    // filtre aussi le tableau du site sur marque + code
+    dt.search(q.code ? `${q.marques[0]}-${q.code}-` : `${q.marques[0]}-`).draw();
+    return true;
   }
 
   // Garde les fiches applicables au véhicule. Une ligne = [nom, ?, libellé, lien, ?, ?, MAJ] (HTML des cellules)
@@ -385,7 +499,6 @@
     doc.destroy();
     return t;
   }
-
   async function afficherOuPdf(q, lignes, relance) {
     const res = filtrer(lignes, q);
     const ref = !q.code && estReference(q.texte) ? formesReference(q.texte) : null;
@@ -504,23 +617,290 @@
     d.querySelector('#gbs-auto-new-go').onclick = relancer;
     champ.addEventListener('keydown', e => { if (e.key === 'Enter') relancer(); });
     d.scrollTop = d.scrollHeight;
-
     champ.focus();
   }
 
-  // ---------- En plus : clic sur une référence pièce dans ETKA ----------
-  document.addEventListener('click', e => {
-    const cible = e.composedPath().find(n => n.nodeType === 1 && (n.hasAttribute('data-is-partnumber') || n.classList.contains('partnumber-col')));
-    const veh = cible && lireVehicule();
-    if (!veh) return;
-    const reference = propre(texteProfond(cible));
-    if (!estReference(reference)) return;
-    const p = new URLSearchParams({ m: veh.marques.join(','), mo: veh.modele, mv: veh.modeleVin, e: veh.moteur, b: veh.boite, l: veh.libelle, t: reference });
-    chercherSurPlace(Object.assign({ code: '', texte: reference, mots: norm(reference).split(/\s+/).filter(Boolean) }, veh), () => ouvrirGBS(p));
-  }, true);
+  // Étape automatique de connexion : au plus une fois toutes les 2 minutes (évite les boucles)
+  function etapeAuto(cle) {
+    const r = requeteEnAttente() ? GM_getValue('gbsRequete', null) : pdfEnAttente();
+    const id = r ? r.ts : 0;
+    if (GM_getValue(cle, -1) === id) return false; // déjà tenté pour cette recherche / ce PDF
+    GM_setValue(cle, id);
+    return true;
+  }
+  // Suit un lien dans le même onglet (un clic simulé vers un nouvel onglet serait bloqué par le navigateur)
+  function suivre(el) {
+    // composant : le vrai bouton est à l'intérieur (shadow DOM)
+    for (let k = 0; k < 3 && el.shadowRoot; k++) {
+      const dedans = el.shadowRoot.querySelector('button, a[href], [role="button"], [role="link"], input[type="button"]');
+      if (!dedans) break;
+      el = dedans;
+    }
+    const a = el.closest ? el.closest('a') : null;
+    const brut = (a && a.getAttribute('href')) || '';
+    const href = (a && a.href) || '';
+    // vrai lien vers une autre page : on le suit ; sinon (bouton, « # », javascript:) on clique
+    const autrePage = /^https?:/i.test(href) && !/^\s*(#|javascript:)/i.test(brut)
+      && href.split('#')[0] !== location.href.split('#')[0];
+    if (autrePage) { location.href = href; return; }
+    // si le portail ouvre GBS dans une nouvelle fenêtre, le navigateur la bloquerait : on l'ouvre ici à la place
+    try { PAGE.open = function (u) { if (u) location.href = new URL(u, location.href).href; return null; }; } catch (e) { /* ignoré */ }
+    try {
+      const sc = document.createElement('script');
+      sc.textContent = 'window.open=function(u){if(u)location.href=new URL(u,location.href).href;return null;};';
+      (document.head || document.documentElement).appendChild(sc); sc.remove();
+    } catch (e) { /* bloqué par la page : tant pis */ }
+    const r = el.getBoundingClientRect();
+    const opt = { bubbles: true, cancelable: true, composed: true, view: window, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+    ['pointerdown', 'mousedown', 'pointerup', 'mouseup'].forEach(t => {
+      try { el.dispatchEvent(new (t.startsWith('pointer') ? PointerEvent : MouseEvent)(t, opt)); } catch (e) { /* ignoré */ }
+    });
+    el.click();
+  }
+  // Tous les éléments de la page, y compris ceux cachés dans des composants (shadow DOM)
+  function tousElements(racine = document, out = []) {
+    for (const el of racine.querySelectorAll('*')) {
+      out.push(el);
+      if (el.shadowRoot) tousElements(el.shadowRoot, out);
+    }
+    return out;
+  }
+  // Trouve la tuile / le lien GBS du portail GRP
+  function trouverTuileGBS() {
+    const tous = tousElements();
+    const lien = tous.find(e => e.tagName === 'A' && /outils-gbs\.fr|gbs-garantie\.fr/i.test(e.href || ''));
+    if (lien) return lien;
+    // sur le portail GRP la tuile s'appelle « Portail GBS »
+    const re = /^\s*(Portail\s+GBS|GBS|Group Business Service|GBS\s*-\s*.{0,30})\s*$/i;
+    const cible = tous.find(e => ['title', 'aria-label', 'alt', 'data-title', 'data-name'].some(a => re.test(e.getAttribute(a) || '')))
+      || tous.filter(e => re.test(e.textContent || '') && !e.querySelector('*:not(span):not(b):not(strong):not(i)'))[0];
+    if (!cible) return null;
+    // remonte jusqu'à l'élément cliquable (y compris à travers les composants)
+    let n = cible;
+    for (let k = 0; k < 8 && n; k++) {
+      if (n.matches && n.matches('a, button, [role="button"], [role="link"], [onclick], [tabindex]')) return n;
+      n = n.parentElement || (n.getRootNode && n.getRootNode().host) || null;
+    }
+    return cible;
+  }
+  // Bouton « Open » de la page Portail GBS : bouton classique ou composant du portail
+  function trouverOpen() {
+    const re = /^\s*(Open|Ouvrir)\s*$/i;
+    const tous = tousElements();
+    const classique = tous.find(e => e.matches('a, button, [role="button"], input[type="button"], input[type="submit"]')
+      && (re.test(e.textContent || '') || re.test(e.value || '') || re.test(e.getAttribute('aria-label') || '')));
+    if (classique) return classique;
+    // élément « feuille » dont le texte est « Open » (le clic remonte ensuite jusqu'au composant)
+    const feuille = tous.find(e => re.test(e.textContent || '') && ![...e.children].some(c => re.test(c.textContent || '')));
+    if (feuille) return feuille;
+    // texte « Open » placé dans un composant (slot) : on prend le composant lui-même
+    return tous.find(e => e.shadowRoot && re.test(e.textContent || '')) || null;
+  }
 
-  setInterval(() => {
-    if (vinAdresse()) lirePanneau();
-    boutonElsa();
-  }, 1500);
+  // Portail GRP : éléments dont le texte est exactement « Portail GBS »
+  function textesPortailGBS() {
+    const re = /^\s*Portail\s+GBS\s*$/i;
+    return tousElements().filter(e => re.test(e.textContent || '') && ![...e.children].some(c => re.test(c.textContent || '')));
+  }
+  // Vrai si la page affichée est bien « Portail GBS » (le titre, pas l'entrée du menu de gauche)
+  function titrePortailGBS(open) {
+    const ro = open && open.getBoundingClientRect();
+    return textesPortailGBS().some(e => {
+      if (/^H[1-6]$/.test(e.tagName)) return true;
+      const r = e.getBoundingClientRect();
+      if (!r.width) return false;
+      if (parseFloat(getComputedStyle(e).fontSize) >= 19) return true;
+      // titre situé au-dessus du bouton « Open », dans la même colonne
+      return ro && r.bottom <= ro.top && r.left >= ro.left - 200 && ro.top - r.bottom < 250;
+    });
+  }
+  // Entrée « Portail GBS » du menu de gauche, cliquable
+  function menuPortailGBS() {
+    for (const cible of textesPortailGBS()) {
+      let n = cible;
+      for (let k = 0; k < 6 && n; k++) {
+        if (n.matches && n.matches('a, button, li, [role="button"], [role="link"], [role="menuitem"], [role="option"], [onclick], [tabindex]')) return n;
+        n = n.parentElement || (n.getRootNode && n.getRootNode().host) || null;
+      }
+      return cible;
+    }
+    return null;
+  }
+
+  // Extrait du portail autour de « GBS », pour diagnostic
+  function diagnosticGBS() {
+    const morceaux = tousElements().filter(e => /GBS/i.test(e.getAttribute('href') || '')
+        || (/GBS|^\s*Open\s*$/.test(e.textContent || '') && e.children.length < 4))
+      .slice(0, 10).map(e => e.outerHTML.slice(0, 500));
+    return 'DGI ' + VERSION + ' – ' + location.href + '\n' + (morceaux.join('\n---\n') || 'aucun élément contenant GBS');
+  }
+  function bandeauAuto(id, html) {
+    if (document.getElementById(id)) return;
+    const d = document.createElement('div');
+    d.id = id;
+    Object.assign(d.style, {
+      position: 'fixed', bottom: '20px', right: '20px', zIndex: 2147483647, background: '#fff',
+      border: '3px solid #d0021b', borderRadius: '10px', padding: '10px 14px', font: '14px Arial',
+      boxShadow: '0 6px 24px rgba(0,0,0,.35)', maxWidth: '380px'
+    });
+    d.innerHTML = html;
+    document.body.appendChild(d);
+  }
+
+  // PDF demandé depuis ElsaPro, à ouvrir une fois connecté à GBS (15 min)
+  function ouvrirPdfEnAttente() {
+    const f = GM_getValue('gbsPdf', null);
+    // seulement si GBS l'a refusé (page « déconnecté ») : sinon le PDF s'est déjà ouvert normalement
+    if (!f || !f.refuse || Date.now() - f.ts > 15 * 60 * 1000) return false;
+    ['gbsPdf', 'gbsRequete', 'gbsAutoGrp', 'gbsAutoGbs', 'gbsAutoOpen', 'gbsAutoGar'].forEach(k => GM_deleteValue(k));
+    location.href = f.url;
+    return true;
+  }
+
+  function pdfEnAttente() {
+    const f = GM_getValue('gbsPdf', null);
+    return f && Date.now() - f.ts < 15 * 60 * 1000 ? f : null;
+  }
+  // Une connexion automatique est utile s'il y a une recherche ou un PDF en attente
+  function attenteConnexion() { return requeteEnAttente() || pdfEnAttente(); }
+
+  function requeteEnAttente() {
+    const r = GM_getValue('gbsRequete', null);
+    return r && Date.now() - r.ts < 15 * 60 * 1000 ? r.params : null; // valable 15 min
+  }
+
+  // Indicateur de diagnostic (bas à gauche) : ce que le script voit sur cette page
+  function indicateur() {
+    try {
+      const r = GM_getValue('gbsRequete', null);
+      const age = r ? Math.round((Date.now() - r.ts) / 1000) : null;
+      const fait = ['gbsAutoGrp', 'gbsAutoGbs', 'gbsAutoOpen', 'gbsAutoGar']
+        .filter(k => r && GM_getValue(k, -1) === r.ts).map(k => k.replace('gbsAuto', '')).join(',') || '-';
+      const txt = `DGI v${VERSION} · recherche en attente : ${r ? (age < 900 ? 'oui (' + age + ' s)' : 'expirée (' + age + ' s)') : 'non'} · étapes faites : ${fait} · ${location.pathname}`;
+      console.info('[DGI]', txt);
+      if (document.getElementById('gbs-auto-diag')) return;
+      const d = document.createElement('div');
+      d.id = 'gbs-auto-diag';
+      Object.assign(d.style, {
+        position: 'fixed', bottom: '6px', left: '6px', zIndex: 2147483647, background: 'rgba(60,60,60,.85)',
+        color: '#fff', font: '11px Arial', padding: '3px 8px', borderRadius: '4px', pointerEvents: 'none'
+      });
+      d.textContent = txt;
+      document.body.appendChild(d);
+      setTimeout(() => d.remove(), 30000);
+    } catch (e) { console.warn('[DGI] indicateur', e); }
+  }
+
+  function lireRequete() {
+    const h = decodeURIComponent(location.hash || '');
+    const m = h.match(/#gbs=(.*)$/);
+    const brut = m ? m[1] : requeteEnAttente();
+    if (!brut) return null;
+    const p = new URLSearchParams(brut);
+    return {
+      marques: (p.get('m') || 'VW').split(','), code: (p.get('c') || '').toUpperCase(),
+      texte: p.get('t') || '', mots: norm(p.get('t') || '').split(/\s+/).filter(Boolean),
+      modele: p.get('mo') || '', modeleVin: p.get('mv') || '', moteur: p.get('e') || '', boite: p.get('b') || '', libelle: p.get('l') || ''
+    };
+  }
+
+  function bandeauConnexion() {
+    if (document.getElementById('gbs-auto-connexion')) return;
+    const d = document.createElement('div');
+    d.id = 'gbs-auto-connexion';
+    Object.assign(d.style, {
+      position: 'fixed', top: '20px', right: '20px', width: '420px', zIndex: 2147483647, background: '#fff',
+      border: '3px solid #d0021b', borderRadius: '10px', padding: '14px', font: '14px Arial',
+      boxShadow: '0 6px 24px rgba(0,0,0,.35)'
+    });
+    d.innerHTML = `
+      <div style="font-weight:bold;font-size:15px;margin-bottom:6px">Fiches GBS : connexion à GBS nécessaire</div>
+      <div>Vous n'êtes pas encore connecté à GBS dans ce navigateur.</div>
+      <ol style="margin:8px 0 4px;padding-left:20px;line-height:1.6">
+        <li>Allez sur l'onglet du <b>portail GRP</b>.</li>
+        <li>Ouvrez <b>GBS</b> depuis GRP, puis <b>« La Garantie »</b>.</li>
+        <li>Les fiches de votre recherche s'afficheront <b>toutes seules</b> (pendant 10 minutes).</li>
+      </ol>
+      <div style="color:#777;font-size:12px;margin-bottom:10px">Ensuite, vous restez connecté : les recherches suivantes s'ouvriront directement.</div>`;
+    const b = document.createElement('button');
+    b.textContent = 'Ouvrir le portail GRP';
+    Object.assign(b.style, { padding: '8px 14px', background: '#d0021b', color: '#fff', border: 'none',
+      borderRadius: '5px', fontWeight: 'bold', cursor: 'pointer' });
+    b.onclick = () => window.open(GRP_URL, '_blank');
+    d.appendChild(b);
+    document.body.appendChild(d);
+  }
+
+  function bandeauReprendre() {
+    if (document.getElementById('gbs-auto-reprendre')) return;
+    const d = document.createElement('div');
+    d.id = 'gbs-auto-reprendre';
+    Object.assign(d.style, {
+      position: 'fixed', bottom: '20px', right: '20px', zIndex: 2147483647, background: '#fff',
+      border: '3px solid #d0021b', borderRadius: '10px', padding: '10px 14px', font: '14px Arial',
+      boxShadow: '0 6px 24px rgba(0,0,0,.35)', display: 'flex', gap: '10px', alignItems: 'center'
+    });
+    d.innerHTML = '<span><b>Fiches GBS :</b> une recherche est en attente.</span>';
+    const b = document.createElement('button');
+    b.textContent = 'Afficher les fiches';
+    Object.assign(b.style, { padding: '7px 12px', background: '#d0021b', color: '#fff', border: 'none',
+      borderRadius: '5px', fontWeight: 'bold', cursor: 'pointer' });
+    b.onclick = () => { location.href = GBS_URL; };
+    const x = document.createElement('span');
+    x.textContent = '✕'; x.style.cursor = 'pointer';
+    x.onclick = () => d.remove();
+    d.append(b, x);
+    document.body.appendChild(d);
+  }
+
+  // ---------- Démarrage ----------
+  if (TEST) {
+    document.documentElement.setAttribute('data-dgi-etka-test', VERSION);
+    demarrer();
+  } else {
+    // si la version TEST est installée et active sur ce poste, la version normale ne fait rien
+    setTimeout(() => {
+      if (document.documentElement.hasAttribute('data-dgi-etka-test')) { console.info('[DGI] version TEST active : version normale en pause'); return; }
+      demarrer();
+    }, 600);
+  }
+
+  function demarrer() {
+    if (location.host.includes('gbs-garantie.fr')) {
+      let tours = 0;
+      const memo = setInterval(() => {
+        const $ = PAGE.jQuery;
+        const tbl = $ && $('table.dataTable');
+        if (tbl && tbl.length && $.fn.dataTable.isDataTable(tbl[0])) {
+          const dt = tbl.DataTable();
+          const lignes = JSON.parse(JSON.stringify(dt.rows().data().toArray()))
+            .map(x => Array.isArray(x) ? x : Object.values(x));
+          if (lignes.length) {
+            clearInterval(memo);
+            GM_setValue('gbsLignes', { ts: Date.now(), lignes });
+            try {
+              const a = dt.ajax && dt.ajax.url && dt.ajax.url();
+              if (a && typeof a === 'string') GM_setValue('gbsAjax', new URL(a, location.href).href);
+            } catch (e) { /* pas de source de données séparée */ }
+          }
+        }
+        if (++tours > 60) clearInterval(memo);
+      }, 1000);
+      return;
+    }
+    // ---------- En plus : clic sur une référence pièce dans ETKA ----------
+    document.addEventListener('click', e => {
+      const cible = e.composedPath().find(n => n.nodeType === 1 && (n.hasAttribute('data-is-partnumber') || n.classList.contains('partnumber-col')));
+      const veh = cible && lireVehicule();
+      if (!veh) return;
+      const reference = propre(texteProfond(cible));
+      if (!estReference(reference)) return;
+      const p = new URLSearchParams({ m: veh.marques.join(','), mo: veh.modele, mv: veh.modeleVin, e: veh.moteur, b: veh.boite, l: veh.libelle, t: reference });
+      chercherSurPlace(Object.assign({ code: '', texte: reference, mots: norm(reference).split(/\s+/).filter(Boolean) }, veh), () => ouvrirGBS(p));
+    }, true);
+    confirmerMaj();
+    verifierMaj();
+    // ETKAweb recharge son contenu : on revérifie régulièrement
+    setInterval(() => { if (vinAdresse()) lirePanneau(); boutonElsa(); }, 1500);
+  }
 })();
