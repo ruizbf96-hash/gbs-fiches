@@ -63,7 +63,7 @@
   <div class="carte" id="installation">
     <h2>Installation <small style="font-weight:normal;font-size:13px;color:#777">(une seule fois par poste)</small></h2>
 
-    <h3><span id="ok1"></span>Étape 1 : le script dans le navigateur</h3>
+    <h3><span id="ok1"></span>Le script dans le navigateur</h3>
     <div id="installer" hidden>
       <a class="gros rouge" id="lien-script" href="fiche-critere.user.js">⬇ INSTALLER LE SCRIPT</a>
       <p style="margin:4px 0">Cliquez sur <b>« Installer »</b> dans l'onglet qui s'ouvre, fermez-le, puis appuyez sur <span class="touche">F5</span> ici.</p>
@@ -71,31 +71,13 @@
         <a href="index.html" target="_blank">suivez ce guide</a> jusqu'à « Autorisez Tampermonkey », puis revenez.</p>
     </div>
 
-    <h3><span id="ok2"></span>Étape 2 : le bouton sur SAGA</h3>
-    <div id="bouton-a-faire">
-      <a class="gros rouge" id="lien-bouton" href="installer-bouton-saga.cmd" download="installer-bouton-saga.cmd">⬇ INSTALLATION DU BOUTON</a>
-      <p style="margin:4px 0">Puis <b>ouvrez le fichier téléchargé</b> (double-clic). C'est tout : le bouton et le raccourci
-        <span class="touche">Ctrl</span>+<span class="touche">Alt</span>+<span class="touche">F</span> s'installent seuls.</p>
-      <p class="aide">Si une alerte apparaît : dans le navigateur <b>« Conserver »</b> ; dans Windows <b>« Informations complémentaires »</b> →
-        <b>« Exécuter quand même »</b> (ou <b>« Exécuter »</b>).</p>
-    </div>
-    <div id="bouton-fait" hidden><span class="etat"><span class="ok">Bouton installé.</span> <a href="#" id="reinstaller">Réinstaller</a></span></div>
   </div>
 
   <div class="carte" id="saga">
     <h2>Depuis SAGA/2</h2>
-    <p style="margin-top:0">Le bouton <span class="mini">Fiche critère · Circulaire</span> s'affiche en haut de la fenêtre SAGA/2 dès que SAGA est au premier plan.
-      On peut le faire glisser ; un clic droit donne les options (mise à jour, désinstaller).</p>
+    <p style="margin-top:0">Dans SAGA, copiez la ligne du critère, appuyez sur <span class="touche">Ctrl</span>+<span class="touche">Alt</span>+<span class="touche">F</span>, et la fiche s'affiche ici. Rien à installer de plus qu'un raccourci.</p>
     <details>
-      <summary>L'installation du bouton ne marche pas ?</summary>
-      <p>Autre méthode : appuyez sur <span class="touche">⊞ Windows</span>+<span class="touche">R</span>, collez cette commande, puis <span class="touche">Entrée</span> :</p>
-        <pre class="cmd" id="commande">powershell -NoProfile -ExecutionPolicy Bypass -Command "iwr https://ruizbf96-hash.github.io/gbs-fiches/bouton-saga.ps1 -UseBasicParsing -OutFile ([IO.Path]::GetTempPath()+'bouton-saga.ps1'); &amp; ([IO.Path]::GetTempPath()+'bouton-saga.ps1')"</pre>
-      <button class="blanc" id="copier-commande" style="font-size:14px;padding:4px 10px">Copier la commande</button>
-      <p>Fichier seul : <a href="bouton-saga.ps1" download="bouton-saga.ps1">bouton-saga.ps1</a> (clic droit → « Exécuter avec PowerShell »).</p>
-      <p>Toujours rien ? Le service informatique bloque sans doute ce type de programme : utilisez le raccourci clavier.</p>
-    </details>
-    <details style="margin-top:8px">
-      <summary>Créer le raccourci Ctrl+Alt+F à la main</summary>
+      <summary>Créer le raccourci (une seule fois, 1 minute)</summary>
       <ol>
         <li>Sur le <b>Bureau</b> Windows : clic droit dans un espace vide → <b>Nouveau</b> → <b>Raccourci</b>.</li>
         <li>Dans « Entrez l'emplacement de l'élément », collez l'adresse de cette page :
@@ -109,9 +91,9 @@
     </details>
     <h2 style="margin-top:16px">Utilisation</h2>
     <ol>
-      <li>Dans SAGA, onglet <b>Critères</b> : cliquez sur la ligne du critère bloquant (avec le raccourci clavier : puis <span class="touche">Ctrl</span>+<span class="touche">C</span>).</li>
-      <li>Cliquez sur le bouton <span class="mini">Fiche critère · Circulaire</span> (ou appuyez sur <span class="touche">Ctrl</span>+<span class="touche">Alt</span>+<span class="touche">F</span>) : cette page s'ouvre et affiche la fiche, avec le code de déblocage mis en évidence quand il est repéré.</li>
-      <li>Avec le raccourci clavier, la première fois, le navigateur demande s'il peut <b>lire le presse-papiers</b> : cliquez sur <b>Autoriser</b>.</li>
+      <li>Dans SAGA, onglet <b>Critères</b> : cliquez sur la ligne du critère bloquant puis <span class="touche">Ctrl</span>+<span class="touche">C</span>.</li>
+      <li>Appuyez sur <span class="touche">Ctrl</span>+<span class="touche">Alt</span>+<span class="touche">F</span> : cette page s'ouvre et affiche la fiche, avec le code de déblocage mis en évidence quand il est repéré.</li>
+      <li>La première fois, le navigateur demande s'il peut <b>lire le presse-papiers</b> : cliquez sur <b>Autoriser</b>.</li>
     </ol>
     <div class="astuce">Page déjà ouverte ? Copiez un autre critère dans SAGA et revenez sur cette page : la nouvelle fiche s'affiche toute seule.
       Si <span class="touche">Ctrl</span>+<span class="touche">C</span> ne copie rien dans SAGA, tapez simplement le code dans le champ.</div>
@@ -201,26 +183,6 @@
   });
   window.addEventListener('focus', function () { if (versionScript()) lirePressePapiers(true); });
 
-  // le programme ouvre la page avec ?bouton=1 une fois installé : on s'en souvient sur ce poste
-  function etatBouton() {
-    var fait = false;
-    try {
-      if (new URLSearchParams(location.search).get('bouton') === '1') localStorage.setItem('fcBouton', '1');
-      fait = localStorage.getItem('fcBouton') === '1';
-    } catch (e) { /* stockage refusé */ }
-    document.getElementById('bouton-a-faire').hidden = fait;
-    document.getElementById('bouton-fait').hidden = !fait;
-    document.getElementById('ok2').textContent = fait ? '✅ ' : '';
-  }
-  etatBouton();
-  document.getElementById('reinstaller').onclick = function (e) {
-    e.preventDefault();
-    document.getElementById('bouton-a-faire').hidden = false;
-  };
-  document.getElementById('copier-commande').onclick = function () {
-    var b = this;
-    navigator.clipboard.writeText(document.getElementById('commande').textContent).then(function () { b.textContent = 'Commande copiée ✓'; });
-  };
   document.getElementById('copier-adresse').onclick = function () {
     var b = this;
     navigator.clipboard.writeText(adresse).then(function () { b.textContent = 'Adresse copiée ✓'; });
@@ -251,7 +213,6 @@
     var param = new URLSearchParams(location.search);
     if (!h) h = param.get('q') || '';
     if (h) chercher(lireSaisie(h));
-    else if (param.get('bouton') === '1') dire('✅ <b>Le bouton est installé.</b> Ouvrez SAGA/2 : il apparaît en haut de la fenêtre.');
     else if (param.get('saga') === 'vide') {
       dire('Aucune ligne n\'a été copiée dans SAGA. Pour une <b>fiche critère</b> : onglet <b>Critères</b>, cliquez sur la ligne du critère puis à nouveau sur le bouton. '
         + 'Pour une <b>circulaire</b> : tapez son n° ou des mots ci-dessus.');
