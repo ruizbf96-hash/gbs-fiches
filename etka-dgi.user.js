@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DGI ETKA web
 // @namespace    gea-garantie
-// @version      0.1
+// @version      0.2
 // @description  Bouton DGI dans ETKAweb : lit le véhicule, cherche les fiches DG IDEAL par référence pièce ou libellé, et signale « DGI disponible » au clic sur une référence.
 // @match        https://www.etka.com/etkaweb/*
 // @match        https://www.gbs-garantie.fr/worksheets*
@@ -221,10 +221,19 @@
       if (v && !v.querySelector('.headline-info')) champs[propre(t.textContent)] = propre(v.textContent);
     });
     const vin = vinAdresse();
-    const moteur = champs['Code d\'identification moteur'] || champs['Code d’identification moteur'] || '';
-    const boite = champs['Code d\'identification boîte de vitesses'] || champs['Code d’identification boîte de vitesses'] || '';
-    if (vin && (moteur || boite)) GM_setValue('etkaVeh', { vin, moteur, boite });
+    // apostrophe droite ou typographique selon la langue
+    const lu = {};
+    Object.keys(champs).forEach(t => { lu[t.replace(/’/g, "'")] = champs[t] === '-' ? '' : champs[t]; });
+    const valeurs = {};
+    PANNEAU.forEach(([k, titre]) => { if (lu[titre]) valeurs[k] = lu[titre]; });
+    if (vin && Object.keys(valeurs).length) GM_setValue('etkaVeh', Object.assign({ vin }, valeurs));
   }
+  // Champs du panneau « Informations du véhicule » repris dans la feuille : [clé, titre affiché par ETKA]
+  const PANNEAU = [['libelle', 'Désignation de modèle'], ['production', 'Date de production'], ['annee', 'Année du modèle'],
+    ['type', 'Type de vente'], ['moteur', 'Code d\'identification moteur'], ['boite', 'Code d\'identification boîte de vitesses'],
+    ['transmission', 'Code d\'identification transmission'], ['equipement', 'Equipement'],
+    ['toit', 'Couleur du toit / Code peinture'], ['couleur', 'Couleur extérieure / Code peinture'],
+    ['mesures', 'Mesure(s) de terrain ouverte(s)'], ['catalogue', 'Catalogue']];
   const vinAdresse = () => (new URLSearchParams(location.search).get('vin') || '').toUpperCase();
 
   function marquesVin(vin) {
@@ -240,9 +249,9 @@
   function lireVehicule() {
     const p = new URLSearchParams(location.search), vin = vinAdresse();
     if (vin.length !== 17) return null;
-    const memo = GM_getValue('etkaVeh', {}), meme = memo.vin === vin;
-    return { vin, libelle: p.get('mName') || '', type: (p.get('st') || '').toUpperCase(),
-      moteur: meme ? memo.moteur : '', boite: meme ? memo.boite : '' };
+    const memo = GM_getValue('etkaVeh', {});
+    const v = { vin, libelle: p.get('mName') || '', type: (p.get('st') || '').toUpperCase(), annee: p.get('mY') || '', moteur: '', boite: '' };
+    return memo.vin === vin ? Object.assign(v, memo) : v;
   }
 
   function requete(v, texte) {
@@ -340,14 +349,19 @@
     const fermer = el('span', 'float:right;cursor:pointer;font-size:18px', '✕'); fermer.onclick = () => p.remove();
     p.append(fermer, el('div', 'font-weight:bold;font-size:15px;margin-bottom:6px', 'DGI · ETKAweb'));
     const champs = {};
-    [['vin', 'N° de châssis'], ['libelle', 'Désignation'], ['type', 'Type de vente'], ['moteur', 'Code moteur'], ['boite', 'Code boîte'],
+    [['vin', 'N° de châssis'], ...PANNEAU.map(([k, titre]) => [k, titre.replace('Code d\'identification ', 'Code ')]),
       ['reference', 'Référence pièce'], ['texte', 'Libellé']].forEach(([k, nom]) => {
       const l = el('label', 'display:flex;gap:6px;margin:3px 0;align-items:center');
       const i = el('input', 'flex:1;padding:3px 5px;border:1px solid #bbb;border-radius:4px');
       i.value = k === 'reference' ? reference || '' : (v && v[k]) || '';
-      l.append(el('span', 'width:100px', nom), i); p.appendChild(l); champs[k] = i;
+      l.append(el('span', 'width:130px', nom), i); p.appendChild(l); champs[k] = i;
     });
     const zone = el('div');
+    // « Véhicule actif » ouvert après la feuille : les cases encore vides se remplissent toutes seules
+    p.completer = () => {
+      const lu = lireVehicule();
+      if (lu && lu.vin === champs.vin.value) Object.keys(champs).forEach(k => { if (!champs[k].value && lu[k]) champs[k].value = lu[k]; });
+    };
     const chercher = k => {
       const t = propre(champs[k].value), vin = champs.vin.value.trim().toUpperCase();
       if (vin.length !== 17) { zone.textContent = 'Ouvrez un véhicule dans ETKA (châssis de 17 caractères).'; return; }
@@ -373,7 +387,9 @@
   }, true);
 
   setInterval(() => {
-    if (vinAdresse() && GM_getValue('etkaVeh', {}).vin !== vinAdresse()) lirePanneau();
+    const ouverte = document.getElementById('dgi-etka'), memo = GM_getValue('etkaVeh', {});
+    if (vinAdresse() && (ouverte || memo.vin !== vinAdresse() || !memo.production)) lirePanneau();
+    ouverte?.completer?.();
     if (!document.getElementById('dgi-etka-btn') && document.body) {
       const b = el('button', BOUTON + 'position:fixed;right:20px;bottom:90px;z-index:2147483647;padding:10px 18px', 'DGI');
       b.id = 'dgi-etka-btn'; b.onclick = () => feuille('');
