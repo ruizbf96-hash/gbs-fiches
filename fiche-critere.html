@@ -35,6 +35,12 @@
   .bas { text-align: center; font-size: 12px; color: #999; margin: 10px 0 30px; }
   .bas a { color: #777; }
   [hidden] { display: none !important; }
+  .installer-bouton > summary { background: #d0021b; color: #fff; font-size: 21px; padding: 16px 20px; border-radius: 10px; box-shadow: 0 4px 12px rgba(208,2,27,.35); }
+  .installer-bouton > summary:hover { background: #a80016; }
+  .installer-bouton > summary small { font-size: 14px; font-weight: normal; }
+  .installer-bouton[open] { border: 3px solid #d0021b; border-radius: 12px; padding: 0 14px 10px; }
+  .installer-bouton[open] > summary { margin: 0 -14px; border-radius: 8px 8px 0 0; box-shadow: none; }
+  .installer-bouton .gros { background: #d0021b; }
   h3 { font-size: 16px; margin: 18px 0 6px; color: #1b4a8a; }
   summary { cursor: pointer; color: #1b4a8a; font-weight: bold; }
   .mini { display: inline-block; background: #1b4a8a; color: #fff; font: bold 12px "Segoe UI", Arial, sans-serif; padding: 2px 10px; border: 1px solid #a0bee6; white-space: nowrap; }
@@ -78,8 +84,8 @@
     <p style="margin-top:0">Un petit programme affiche le bouton <span class="mini">Fiche critère · Circulaire</span> en haut de la fenêtre SAGA/2,
       à côté des boutons Réduire / Fermer, dès que SAGA est au premier plan. Dans l'onglet <b>Critères</b>, cliquez sur la ligne du critère,
       puis sur le bouton : cette page s'ouvre et affiche la fiche. Sans ligne sélectionnée, la page s'ouvre pour chercher une circulaire.</p>
-    <details>
-      <summary>Installer le bouton (une seule fois, 1 minute)</summary>
+    <details class="installer-bouton">
+      <summary>INSTALLATION DU BOUTON <small>(une seule fois, 1 minute) : cliquez ici</small></summary>
       <ol>
         <li><a class="gros" href="bouton-saga.ps1" download="bouton-saga.ps1">⬇ Télécharger bouton-saga.ps1</a><br>
           Si le navigateur avertit que le fichier peut être dangereux, choisissez <b>« Conserver »</b>.</li>
