@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DGI ETKA web
 // @namespace    gea-garantie
-// @version      0.2
+// @version      0.3
 // @description  Bouton DGI dans ETKAweb : lit le véhicule, cherche les fiches DG IDEAL par référence pièce ou libellé, et signale « DGI disponible » au clic sur une référence.
 // @match        https://www.etka.com/etkaweb/*
 // @match        https://www.gbs-garantie.fr/worksheets*
@@ -350,10 +350,11 @@
     p.append(fermer, el('div', 'font-weight:bold;font-size:15px;margin-bottom:6px', 'DGI · ETKAweb'));
     const champs = {};
     [['vin', 'N° de châssis'], ...PANNEAU.map(([k, titre]) => [k, titre.replace('Code d\'identification ', 'Code ')]),
-      ['reference', 'Référence pièce'], ['texte', 'Libellé']].forEach(([k, nom]) => {
+      ['recherche', 'Recherche']].forEach(([k, nom]) => {
       const l = el('label', 'display:flex;gap:6px;margin:3px 0;align-items:center');
       const i = el('input', 'flex:1;padding:3px 5px;border:1px solid #bbb;border-radius:4px');
-      i.value = k === 'reference' ? reference || '' : (v && v[k]) || '';
+      i.value = k === 'recherche' ? reference || '' : (v && v[k]) || '';
+      if (k === 'recherche') { i.placeholder = 'Référence, libellé ou code dommage'; l.style.marginTop = '10px'; }
       l.append(el('span', 'width:130px', nom), i); p.appendChild(l); champs[k] = i;
     });
     const zone = el('div');
@@ -362,19 +363,19 @@
       const lu = lireVehicule();
       if (lu && lu.vin === champs.vin.value) Object.keys(champs).forEach(k => { if (!champs[k].value && lu[k]) champs[k].value = lu[k]; });
     };
-    const chercher = k => {
-      const t = propre(champs[k].value), vin = champs.vin.value.trim().toUpperCase();
+    const chercher = () => {
+      const t = propre(champs.recherche.value), vin = champs.vin.value.trim().toUpperCase();
       if (vin.length !== 17) { zone.textContent = 'Ouvrez un véhicule dans ETKA (châssis de 17 caractères).'; return; }
-      if (!t) { zone.textContent = 'Remplissez la référence ou le libellé.'; return; }
+      if (!t) { zone.textContent = 'Saisissez une référence, un libellé ou un code dommage.'; return; }
       lancer({ vin, libelle: champs.libelle.value, type: champs.type.value.trim().toUpperCase(),
         moteur: champs.moteur.value.trim(), boite: champs.boite.value.trim() }, t, zone);
     };
-    champs.reference.onkeydown = e => { if (e.key === 'Enter') chercher('reference'); };
-    champs.texte.onkeydown = e => { if (e.key === 'Enter') chercher('texte'); };
-    p.append(bouton('Chercher par référence', () => chercher('reference')), bouton('Chercher par libellé', () => chercher('texte')), zone);
+    champs.recherche.onkeydown = e => { if (e.key === 'Enter') chercher(); };
+    p.append(bouton('Chercher', chercher), zone);
     // les frappes ne doivent pas déclencher les raccourcis d'ETKA
     ['keydown', 'keyup', 'keypress'].forEach(t => p.addEventListener(t, e => e.stopPropagation()));
     document.body.appendChild(p);
+    champs.recherche.focus();
     return { champs, chercher };
   }
 
@@ -383,7 +384,7 @@
     const cible = e.composedPath().find(n => n.nodeType === 1 && (n.hasAttribute('data-is-partnumber') || n.classList.contains('partnumber-col')));
     if (!cible || !lireVehicule()) return;
     const reference = propre(texteProfond(cible));
-    if (estReference(reference)) feuille(reference).chercher('reference');
+    if (estReference(reference)) feuille(reference).chercher();
   }, true);
 
   setInterval(() => {
