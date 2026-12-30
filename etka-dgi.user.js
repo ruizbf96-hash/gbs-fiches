@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DGI ETKA web
 // @namespace    gea-garantie
-// @version      0.4
+// @version      1.0
 // @description  Bouton DGI dans ETKAweb : lit le véhicule, cherche les fiches DG IDEAL par référence pièce ou libellé, et signale « DGI disponible » au clic sur une référence.
 // @match        https://www.etka.com/etkaweb/*
 // @match        https://www.gbs-garantie.fr/worksheets*
@@ -21,7 +21,7 @@
   'use strict';
 
   const GBS_URL = 'https://www.gbs-garantie.fr/worksheets';
-  const VERSION = '0.4';
+  const VERSION = '1.0';
   const PAGE = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
 
   // ---------- Page des fiches GBS : mémoriser la liste ----------
@@ -264,7 +264,9 @@
     }
   }
 
+  const testActif = () => document.documentElement.hasAttribute('data-dgi-etka-test');
   function boutonElsa() {
+    if (testActif()) return;
     if (document.getElementById('gbs-auto-btn')) return;
     const v = lireVehicule();
     if (!v) return;
@@ -510,7 +512,7 @@
   // ---------- En plus : clic sur une référence pièce dans ETKA ----------
   document.addEventListener('click', e => {
     const cible = e.composedPath().find(n => n.nodeType === 1 && (n.hasAttribute('data-is-partnumber') || n.classList.contains('partnumber-col')));
-    const veh = cible && lireVehicule();
+    const veh = cible && !testActif() && lireVehicule();
     if (!veh) return;
     const reference = propre(texteProfond(cible));
     if (!estReference(reference)) return;
