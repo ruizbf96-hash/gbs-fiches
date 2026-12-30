@@ -889,12 +889,16 @@
       return;
     }
     // ---------- En plus : clic sur une référence pièce dans ETKA ----------
-    document.addEventListener('click', e => {
+    // La recherche reste dans le même onglet : ETKA n'ouvre pas sa fiche pièce (Ctrl+clic pour l'ouvrir quand même)
+    window.addEventListener('click', e => {
+      if (e.ctrlKey || e.metaKey) return;
       const cible = e.composedPath().find(n => n.nodeType === 1 && (n.hasAttribute('data-is-partnumber') || n.classList.contains('partnumber-col')));
       const veh = cible && lireVehicule();
       if (!veh) return;
       const reference = propre(texteProfond(cible));
       if (!estReference(reference)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
       const p = new URLSearchParams({ m: veh.marques.join(','), mo: veh.modele, mv: veh.modeleVin, e: veh.moteur, b: veh.boite, l: veh.libelle, t: reference });
       chercherSurPlace(Object.assign({ code: '', texte: reference, mots: norm(reference).split(/\s+/).filter(Boolean) }, veh), () => ouvrirGBS(p));
     }, true);
